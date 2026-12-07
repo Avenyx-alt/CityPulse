@@ -13,15 +13,42 @@ import { fetchSmogForecast, summarizeSmogForecast } from "@/services/smogForecas
  * key the client falls back to the offline rule-based assistant.
  */
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL ?? "gemini-flash-latest";
+// Tried in order: if a model is overloaded (503) or rate-limited (429), the next one is used.
+const GEMINI_MODELS = [
+  process.env.GEMINI_MODEL ?? "gemini-flash-latest",
+  "gemini-flash-lite-latest",
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+];
 const ANTHROPIC_MODEL = process.env.CITYPULSE_MODEL ?? "claude-haiku-5-5";
 
 type ChatTurn = { role: "user" | "assistant"; content: string };
 
 /** Google Gemini (free tier available at https://aistudio.google.com/apikey). */
 async function askGemini(apiKey: string, system: string, messages: ChatTurn[]): Promise<string> {
+  let lastError: unknown;
+  for (const model of [...new Set(GEMINI_MODELS)]) {
+    try {
+      return await askGeminiModel(model, apiKey, system, messages);
+    } catch (error) {
+      lastError = error;
+      const msg = error instanceof Error ? error.message : "";
+      // Only fall through to another model on temporary/unavailable errors.
+      if (!/Gemini (429|500|503|404)/.test(msg)) throw error;
+      console.warn(msg.slice(0, 200));
+    }
+  }
+  throw lastError;
+}
+
+async function askGeminiModel(
+  model: string,
+  apiKey: string,
+  system: string,
+  messages: ChatTurn[],
+): Promise<string> {
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
