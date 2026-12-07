@@ -84,3 +84,33 @@ export interface DistrictData {
   air: AirQualityData;
   points: MapPoint[];
 }
+
+export type SmogLevel = "low" | "moderate" | "high" | "severe";
+
+/** Each factor is normalized to 0–1 (1 = worst for air). */
+export interface SmogFactors {
+  pm: number;
+  calm: number;
+  inversion: number;
+  washout: number;
+}
+
+export interface SmogHour {
+  time: number; // epoch ms
+  localHour: number;
+  score: number; // 0–100
+  level: SmogLevel;
+  pm25: number | null;
+  windMs: number | null;
+  mixingHeightM: number | null;
+  precipitationMm: number | null;
+  factors: SmogFactors;
+}
+
+export interface DistrictSmogForecast {
+  districtId: string;
+  districtName: string;
+  current: SmogHour;
+  peak: SmogHour;
+  hours: SmogHour[];
+}

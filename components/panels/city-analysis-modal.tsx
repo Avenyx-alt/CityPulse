@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle, MapPin, Wind, X, Zap } from "lucide-react";
 import type { DistrictData, Locale } from "@/types/city";
 import { t } from "@/utils/i18n";
+import { DemoBadge } from "@/components/ui/demo-badge";
 
 interface Props {
   isOpen: boolean;
@@ -57,7 +58,7 @@ export function CityAnalysisModal({ isOpen, onClose, districts, locale }: Props)
                   <Zap className="size-5" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold tracking-tight text-white">{locale === "ru" ? "Глубокий анализ города" : "Deep City Analysis"}</h2>
+                  <h2 className="text-xl font-bold tracking-tight text-white">{locale === "ru" ? "Анализ города" : "City Analysis"}<DemoBadge locale={locale} /></h2>
                   <p className="text-xs text-zinc-400">{locale === "ru" ? "Автоматический сводный отчёт" : "Automated summary report"}</p>
                 </div>
               </div>
@@ -104,7 +105,7 @@ export function CityAnalysisModal({ isOpen, onClose, districts, locale }: Props)
               </div>
 
               <div className="rounded-xl bg-white/5 p-4 border border-white/5">
-                <h3 className="mb-3 text-sm font-semibold text-zinc-200">{locale === "ru" ? "AI Рекомендации для города:" : "AI City Recommendations:"}</h3>
+                <h3 className="mb-3 text-sm font-semibold text-zinc-200">{locale === "ru" ? "Рекомендации (по правилам, на демо-данных):" : "Recommendations (rule-based, demo data):"}</h3>
                 <ul className="space-y-3">
                   <li className="flex items-start gap-3">
                      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-red-500/20 text-[10px] text-red-400 ring-1 ring-red-500/30">1</span>

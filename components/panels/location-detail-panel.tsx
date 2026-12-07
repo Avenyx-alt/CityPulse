@@ -1,9 +1,10 @@
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import type { InsightItem, Locale, MapPoint, RecommendationItem } from "@/types/city";
 import { t } from "@/utils/i18n";
 import { TrafficScale } from "@/components/panels/traffic-scale";
 import { trafficFillRgba } from "@/utils/traffic";
+import { DemoBadge } from "@/components/ui/demo-badge";
 
 interface Props {
   locale: Locale;
@@ -14,9 +15,12 @@ interface Props {
 
 export function LocationDetailPanel({ locale, point, insights, recommendations }: Props) {
   const i18n = t(locale);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
+  // true only in the browser (avoids hydration mismatch for the video element)
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   if (!point) {
     return (
@@ -41,7 +45,7 @@ export function LocationDetailPanel({ locale, point, insights, recommendations }
       <div>
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-zinc-400 text-xs">{point.type === "camera" ? (locale === "ru" ? "Камера" : "Camera") : (locale === "ru" ? "Сенсор" : "Sensor")}</p>
+            <p className="text-zinc-400 text-xs">{point.type === "camera" ? (locale === "ru" ? "Камера" : "Camera") : (locale === "ru" ? "Сенсор" : "Sensor")}<DemoBadge locale={locale} /></p>
             <h3 className="text-lg font-semibold">{point.name}</h3>
           </div>
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 font-mono text-[10px] text-zinc-400">

@@ -7,20 +7,23 @@ import { CityMap } from "@/components/map/city-map";
 import { KpiBar } from "@/components/kpi/kpi-bar";
 import { WeatherAirWidget } from "@/components/widgets/weather-air-widget";
 import { AlertsWidget } from "@/components/widgets/alerts-widget";
+import { SmogRiskWidget } from "@/components/widgets/smog-risk-widget";
 import { LocationDetailPanel } from "@/components/panels/location-detail-panel";
 import { CityChat } from "@/components/chat/city-chat";
 import { CityAnalysisModal } from "@/components/panels/city-analysis-modal";
 import { Button } from "@/components/ui/button";
 import { BarChart3, Clock } from "lucide-react";
-import type { AirQualityData, MapLayerMode, WeatherData } from "@/types/city";
+import type { AirQualityData, DistrictSmogForecast, MapLayerMode, WeatherData } from "@/types/city";
 import { t } from "@/utils/i18n";
 
 export function DashboardClient({
   weather,
   air,
+  smog,
 }: {
   weather?: WeatherData;
   air?: AirQualityData;
+  smog?: DistrictSmogForecast[];
 }) {
   const data = useDashboardData(weather, air);
   const i18n = t(data.locale);
@@ -149,6 +152,7 @@ export function DashboardClient({
         transition={{ delay: 0.08, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
         <WeatherAirWidget weather={data.weather} air={data.air} locale={data.locale} />
+        <SmogRiskWidget forecast={smog} locale={data.locale} selectedDistrictId={data.selectedDistrictId} />
         <AlertsWidget alerts={data.alerts} locale={data.locale} />
       </motion.div>
 
@@ -172,6 +176,7 @@ export function DashboardClient({
         weather={data.weather}
         air={data.air}
         districts={data.districts}
+        selectedDistrictId={data.selectedDistrictId}
       />
 
       <CityAnalysisModal 

@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { MessageCircle, Send, X, Bot } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { answerCityQuestion, evaluateProactiveState, type ChatMessage } from "@/services/chatService";
 import type { AirQualityData, DistrictData, Locale, WeatherData } from "@/types/city";
 import { t } from "@/utils/i18n";
@@ -12,16 +12,19 @@ export function CityChat({
   weather,
   air,
   districts,
+  selectedDistrictId = "all",
 }: {
   locale: Locale;
   weather: WeatherData;
   air: AirQualityData;
   districts: DistrictData[];
+  selectedDistrictId?: string;
 }) {
   const i18n = t(locale);
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const [aiMode, setAiMode] = useState<"unknown" | "ai" | "offline">("unknown");
   const scrollRef = useRef<HTMLDivElement>(null);
   
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -32,25 +35,11 @@ export function CityChat({
     },
   ]);
 
-  // Proactive evaluation
-  useEffect(() => {
-    const proactiveAlert = evaluateProactiveState({ locale, weather, air, districts });
-    if (proactiveAlert) {
-      setMessages((prev) => {
-        // Prevent spamming the same alert
-        const lastMsg = prev[prev.length - 1];
-        if (lastMsg?.text === proactiveAlert) return prev;
-        
-        return [...prev, {
-          id: `proactive-${Date.now()}`,
-          role: "system",
-          text: proactiveAlert
-        }];
-      });
-      // Optionally open chat automatically if a critical alert arrives
-      setOpen(true);
-    }
-  }, [locale, weather, air, districts]);
+  // Proactive alert (based on current metrics), shown as a pinned banner.
+  const proactiveAlert = useMemo(
+    () => evaluateProactiveState({ locale, weather, air, districts }),
+    [locale, weather, air, districts],
+  );
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -69,13 +58,45 @@ export function CityChat({
     setMessages((prev) => [...prev, userMsg]);
     setIsTyping(true);
 
-    // Simulate network delay for AI realism
-    setTimeout(() => {
-      const reply = answerCityQuestion(text, messages, { locale, weather, air, districts });
-      const botMsg: ChatMessage = { id: rid(), role: "assistant", text: reply };
-      setMessages((prev) => [...prev, botMsg]);
-      setIsTyping(false);
-    }, 800 + Math.random() * 1000);
+    const offlineReply = () =>
+      answerCityQuestion(text, [...messages], { locale, weather, air, districts });
+
+    let reply: string;
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          message: text,
+          locale,
+          selectedDistrictId,
+          history: messages
+            .filter((m) => m.role === "user" || m.role === "assistant")
+            .filter((m) => m.id !== "welcome")
+            .map((m) => ({ role: m.role, text: m.text })),
+          demoDistricts: districts.map((d) => ({ name: d.name, trafficLevel: d.trafficLevel })),
+        }),
+      });
+      const json = (await res.json()) as { reply?: string; fallback?: boolean; error?: string };
+      if (json.reply) {
+        reply = json.reply;
+        setAiMode("ai");
+      } else if (json.error === "rate_limited") {
+        reply =
+          locale === "ru"
+            ? "Слишком много вопросов подряд — подождите пару минут."
+            : "Too many questions in a row — please wait a couple of minutes.";
+      } else {
+        reply = offlineReply();
+        setAiMode("offline");
+      }
+    } catch {
+      reply = offlineReply();
+      setAiMode("offline");
+    }
+
+    setMessages((prev) => [...prev, { id: rid(), role: "assistant", text: reply }]);
+    setIsTyping(false);
   };
 
   return (
@@ -96,7 +117,13 @@ export function CityChat({
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-zinc-100">{i18n.chatTitle}</p>
-                  <p className="text-[11px] text-zinc-400">{i18n.chatSubtitle}</p>
+                  <p className="text-[11px] text-zinc-400">
+                    {aiMode === "offline"
+                      ? locale === "ru"
+                        ? "Офлайн-режим: ответы по правилам"
+                        : "Offline mode: rule-based answers"
+                      : i18n.chatSubtitle}
+                  </p>
                 </div>
               </div>
               <button
@@ -109,6 +136,11 @@ export function CityChat({
               </button>
             </div>
 
+            {proactiveAlert && (
+              <div className="mx-4 mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-center text-[12px] font-medium text-red-200">
+                {proactiveAlert.replace(/\*\*(.+?)\*\*/g, "$1")}
+              </div>
+            )}
             <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4 scroll-smooth">
               {messages.map((m) => (
                 <motion.div
@@ -123,7 +155,7 @@ export function CityChat({
                       : "mr-8 rounded-2xl rounded-bl-sm border border-white/5 bg-white/5 px-3.5 py-2.5 text-sm text-zinc-200 shadow-sm"
                   }
                 >
-                  <p className="whitespace-pre-line leading-relaxed">{m.text}</p>
+                  <p className="whitespace-pre-line leading-relaxed">{m.text.replace(/\*\*(.+?)\*\*/g, "$1")}</p>
                 </motion.div>
               ))}
               

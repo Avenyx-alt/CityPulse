@@ -16,7 +16,10 @@ export function WeatherAirWidget({
       <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
         <p className="text-xs text-zinc-400">{i18n.weather}</p>
         <p className="text-lg text-zinc-100">{weather.temperatureC}°C</p>
-        <p className="text-sm text-zinc-300">Wind {weather.windSpeedMs} m/s · Humidity {weather.humidity}%</p>
+        <p className="text-sm text-zinc-300">
+          {locale === "ru" ? "Ветер" : "Wind"} {weather.windSpeedMs} {locale === "ru" ? "м/с" : "m/s"} ·{" "}
+          {locale === "ru" ? "Влажность" : "Humidity"} {weather.humidity}%
+        </p>
       </div>
       <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
         <p className="text-xs text-zinc-400">{i18n.air}</p>

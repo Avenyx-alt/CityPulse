@@ -59,7 +59,7 @@ export function useDashboardData(weather?: WeatherData, air?: AirQualityData) {
   const [points, setPoints] = useState<MapPoint[]>(() => getMapPoints());
   const [seismic, setSeismic] = useState<SeismicData[]>(() => getSeismicData());
   const [routes, setRoutes] = useState<TrafficRoute[]>(() => getTrafficRoutes());
-  const [lastUpdated, setLastUpdated] = useState<number>(Date.now());
+  const [lastUpdated, setLastUpdated] = useState<number>(() => Date.now());
 
   useEffect(() => {
     const interval = setInterval(() => {

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { motion, useSpring, useTransform } from "framer-motion";
 import type { CityKpi, Locale } from "@/types/city";
 import { t } from "@/utils/i18n";
+import { DemoBadge } from "@/components/ui/demo-badge";
 
 function AnimatedNumber({ value }: { value: number }) {
   const spring = useSpring(value, { mass: 0.8, stiffness: 75, damping: 15 });
@@ -44,19 +45,19 @@ export function KpiBar({ kpi, locale }: { kpi: CityKpi; locale: Locale }) {
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
       <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md transition hover:border-cyan-500/15">
-        <p className="text-xs text-zinc-400">{i18n.traffic}</p>
+        <p className="text-xs text-zinc-400">{i18n.traffic}<DemoBadge locale={locale} /></p>
         <TrafficKpiVisual value={kpi.avgTraffic} locale={locale} />
       </div>
       <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md transition hover:border-cyan-500/15">
-        <p className="text-xs text-zinc-400">{i18n.co2}</p>
+        <p className="text-xs text-zinc-400">{i18n.co2}<DemoBadge locale={locale} /></p>
         <p className="text-xl font-semibold text-zinc-100"><AnimatedNumber value={kpi.avgCo2} /> ppm</p>
       </div>
       <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md transition hover:border-cyan-500/15">
-        <p className="text-xs text-zinc-400">{i18n.alerts}</p>
+        <p className="text-xs text-zinc-400">{i18n.alerts}<DemoBadge locale={locale} /></p>
         <p className="text-xl font-semibold text-zinc-100"><AnimatedNumber value={kpi.alertsCount} /></p>
       </div>
       <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md transition hover:border-cyan-500/15">
-        <p className="text-xs text-zinc-400">{i18n.activity}</p>
+        <p className="text-xs text-zinc-400">{i18n.activity}<DemoBadge locale={locale} /></p>
         <p className="text-xl font-semibold text-zinc-100"><AnimatedNumber value={kpi.cityActivityIndex} /></p>
       </div>
     </div>

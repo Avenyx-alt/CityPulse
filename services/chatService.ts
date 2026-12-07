@@ -41,7 +41,7 @@ export function answerCityQuestion(
   const lastUserMsg = history.reverse().find(m => m.role === "user")?.text;
   if (lastUserMsg && (q === "а почему?" || q === "why?")) {
     if (normalize(lastUserMsg).includes(isRu ? "трафик" : "traffic")) {
-      return isRu ? "Возможно, из-за недавней аварии на центральной магистрали." : "Likely due to a recent collision on the main highway.";
+      return isRu ? "В офлайн-режиме у меня нет данных о причинах пробок (трафик в CityPulse — демо-симуляция)." : "In offline mode I have no data on causes of congestion (traffic in CityPulse is a demo simulation).";
     }
   }
 

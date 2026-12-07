@@ -2,12 +2,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle, Info, OctagonAlert } from "lucide-react";
 import type { AlertItem, Locale } from "@/types/city";
 import { t } from "@/utils/i18n";
+import { DemoBadge } from "@/components/ui/demo-badge";
 
 export function AlertsWidget({ alerts, locale }: { alerts: AlertItem[]; locale: Locale }) {
   const i18n = t(locale);
   return (
     <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
-      <h4 className="mb-2 text-sm font-medium text-zinc-100">{i18n.alerts}</h4>
+      <h4 className="mb-2 text-sm font-medium text-zinc-100">{i18n.alerts}<DemoBadge locale={locale} /></h4>
       <div className="space-y-3">
         <AnimatePresence>
           {alerts.slice(0, 3).map((a) => {

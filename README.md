@@ -1,44 +1,111 @@
-## CityPulse (MVP)
+# CityPulse — ИИ-пульс Алматы
 
-Smart City Dashboard MVP for Almaty, Kazakhstan.
+**CityPulse** — веб-дашборд «умного города» для Алматы: карта районов, качество воздуха, погода, **прогноз риска смога по районам на 24 часа** и **ИИ-ассистент**, который отвечает на вопросы жителей по реальным данным.
 
-### Stack
-- Next.js (App Router), TypeScript
-- Tailwind CSS
-- shadcn/ui primitives
-- Mapbox (`react-map-gl`)
-- Open-Meteo APIs (weather + air quality)
+> Проект для хакатона «Искусственный интеллект», ZERTTE CHAMPIONSHIP 2026.
 
-### Setup
+## Проблема
+
+Зимой Алматы входит в число городов с самым грязным воздухом в регионе. Город лежит в котловине у гор: в безветренную погоду под тёплым слоем воздуха (температурной инверсией) скапливаются мелкие частицы PM2.5 — смог. Сегодня житель видит только «AQI сейчас», но не знает:
+
+- в **каком районе** хуже,
+- **когда** будет пик и когда лучше проветрить или выйти на прогулку с ребёнком,
+- **почему** так происходит.
+
+## Решение
+
+1. **Прогноз риска смога (0–100) по 8 районам на 24 часа** — на реальных прогнозах Open-Meteo.
+2. **CityPulse AI** — ассистент на большой языковой модели (Claude). Получает реальные данные о воздухе, погоде и прогнозе смога и отвечает простым языком: «В каком районе сегодня хуже всего дышать и почему?», «Когда лучше проветрить квартиру в Бостандыкском районе?».
+3. **Карта и дашборд** районов Алматы с границами из OpenStreetMap.
+
+## Как считается риск смога
+
+Индекс — прозрачная, объяснимая формула. Каждый балл раскладывается на причины, и ассистент объясняет пользователю именно их.
+
+```
+риск = 100 × (0.50 · PM2.5 + 0.25 · штиль + 0.25 · инверсия) × (0.6, если идут осадки)
+```
+
+| Фактор | Источник (Open-Meteo, почасовой прогноз) | 0 (хорошо) | 1 (плохо) |
+|---|---|---|---|
+| PM2.5 | `pm2_5`, мкг/м³ | ≤ 5 | ≥ 75 |
+| Штиль | `wind_speed_10m`, м/с | ≥ 4 | ≤ 0.5 |
+| Инверсия | `boundary_layer_height` (слой перемешивания), м | ≥ 1200 | ≤ 150 |
+| Осадки | `precipitation` ≥ 0.3 мм — вымывают частицы | | |
+
+Уровни: < 30 — низкий, 30–49 — умеренный, 50–69 — высокий, ≥ 70 — очень высокий.
+Код: [`services/smogForecastService.ts`](services/smogForecastService.ts) (функция `scoreSmogHour` — чистая, её легко проверить и откалибровать).
+
+## Что реальное, а что демо
+
+Мы честно разделяем данные — в интерфейсе демо-значения помечены жёлтой меткой **«ДЕМО»**.
+
+| Данные | Статус |
+|---|---|
+| Погода, качество воздуха (AQI, PM2.5, PM10) | ✅ реальные, Open-Meteo |
+| Прогноз риска смога по районам | ✅ реальный прогноз Open-Meteo + формула CityPulse |
+| Границы районов | ✅ OpenStreetMap |
+| ИИ-ассистент | ✅ Claude (Anthropic API) по реальным данным; без ключа — офлайн-режим по правилам |
+| Пробки, камеры, сейсмика, CO₂ по районам | ⚠️ демо-симуляция (открытых API в реальном времени для Алматы нет) |
+
+## Этика и безопасность ИИ
+
+- Ассистент отвечает **только по переданным ему данным** и не выдумывает цифры; при нехватке данных говорит об этом.
+- Если ответ опирается на демо-данные, ассистент **обязан об этом сказать**.
+- Ассистент **не ставит диагнозы**: о здоровье даёт только общие рекомендации (группы риска, проветривание, маска).
+- API-ключ хранится **только на сервере**; длина вопроса ограничена, есть лимит запросов (20 за 5 минут с одного IP).
+- Персональные данные пользователей не собираются и не хранятся.
+- Ограничения: модели Open-Meteo имеют разрешение порядка километров, поэтому разница между соседними районами сглажена; индекс — оценка риска, а не измерение.
+
+## Архитектура
+
+```
+app/page.tsx              серверный рендер: погода, воздух, прогноз смога (кэш 15–30 мин)
+app/api/chat/route.ts     ИИ-ассистент: собирает контекст из реальных данных → Claude
+services/
+  smogForecastService.ts  прогноз риска смога по районам (Open-Meteo, мульти-точечный запрос)
+  weatherService.ts       текущая погода
+  airQualityService.ts    текущее качество воздуха
+  chatService.ts          офлайн-ассистент по правилам (фолбэк)
+  mockCityService.ts      демо-данные: трафик, камеры, сейсмика
+components/
+  widgets/smog-risk-widget.tsx   виджет риска смога: 24 часа + рейтинг районов
+  chat/city-chat.tsx             чат с ИИ
+  map/city-map.tsx               карта Mapbox
+```
+
+UI не обращается к внешним API напрямую — данные загружаются и нормализуются в `services/` (валидация через zod).
+
+**Стек:** Next.js 16 (App Router), TypeScript, Tailwind CSS 4, Mapbox (`react-map-gl`), Framer Motion, zod, Anthropic Messages API, Open-Meteo.
+
+## Запуск
 
 ```bash
 cp .env.example .env.local
-# set NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN
+# NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN — токен Mapbox
+# ANTHROPIC_API_KEY — ключ Anthropic (без него чат работает в офлайн-режиме)
 npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Откройте `http://localhost:3000`.
 
-### Architecture
-
-- `components/` UI and map components
-- `hooks/` dashboard state composition
-- `services/` API + mocks + analytics
-- `types/` domain models
-- `utils/` i18n and helpers
-
-UI does not call external APIs directly; data is fetched and normalized in `services/`.
-
-### Data sources
-- Real: Open-Meteo weather, Open-Meteo air-quality
-- **District boundaries** (`public/data/almaty-districts.geojson`): polygons fetched from [OpenStreetMap](https://www.openstreetmap.org/) administrative relations for Almaty city districts (via [polygons.openstreetmap.fr](https://polygons.openstreetmap.fr/)). © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright).
-- Mocked: traffic, cameras, seismic, rule-based “AI” chat and insights/recommendations
-
-### Quality checks
+### Проверки
 
 ```bash
 npm run lint
 npm run typecheck
 npm run build
 ```
+
+## Планы
+
+- Подключить наземные датчики PM2.5 (например, сеть AirKaz / IQAir) для точности по районам.
+- Откалибровать веса индекса на истории измерений и обучить модель прогноза.
+- Push-уведомления «завтра утром высокий риск смога в вашем районе».
+- Реальные данные о пробках при появлении открытого API.
+
+## Источники данных
+
+- [Open-Meteo](https://open-meteo.com/) — погода и качество воздуха (CC BY 4.0).
+- Границы районов (`public/data/almaty-districts.geojson`) — [OpenStreetMap](https://www.openstreetmap.org/) через [polygons.openstreetmap.fr](https://polygons.openstreetmap.fr/). © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright).
