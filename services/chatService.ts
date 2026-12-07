@@ -96,18 +96,12 @@ export function evaluateProactiveState(
   const { locale, air, weather } = ctx;
   const isRu = locale === "ru";
   
-  if (air.co2 > 900 && weather.windSpeedMs < 1) {
-    return isRu 
-      ? "🚨 Обнаружено резкое ухудшение качества воздуха (опасный уровень CO2 при отсутствии ветра). Активирован протокол предупреждения."
-      : "🚨 Sharp decline in air quality detected (hazardous CO2 with zero wind). Warning protocol activated.";
-  }
-  
-  const highTrafficCount = ctx.districts.filter(d => d.trafficLevel > 85).length;
-  if (highTrafficCount >= 2) {
+  // Based on REAL Open-Meteo data (US AQI + wind), not on demo values.
+  if (air.aqi >= 100 && weather.windSpeedMs < 1.5) {
     return isRu
-      ? "⚠️ В нескольких районах образовались критические заторы. Рекомендовано отложить поездки."
-      : "⚠️ Critical gridlock formed in multiple districts. Commutes should be delayed if possible.";
+      ? `⚠️ Воздух вреден для чувствительных групп (AQI ${air.aqi}), ветра почти нет (${weather.windSpeedMs} м/с) — смог может усилиться. Детям, пожилым и людям с астмой лучше меньше быть на улице.`
+      : `⚠️ Air is unhealthy for sensitive groups (AQI ${air.aqi}) with almost no wind (${weather.windSpeedMs} m/s) — smog may build up. Children, the elderly and people with asthma should limit time outdoors.`;
   }
-  
+
   return null;
 }
