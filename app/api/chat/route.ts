@@ -8,11 +8,59 @@ import { fetchSmogForecast, summarizeSmogForecast } from "@/services/smogForecas
  * The model only sees data we pass it: REAL Open-Meteo weather, air quality and
  * the smog-risk forecast (fetched here on the server), plus the DEMO traffic
  * snapshot sent by the client, which is explicitly labelled as simulated.
- * The API key never reaches the browser. Without a key the client falls back
- * to the offline rule-based assistant.
+ * Provider: Gemini if GEMINI_API_KEY is set (free tier), otherwise Anthropic
+ * if ANTHROPIC_API_KEY is set. The key never reaches the browser. Without a
+ * key the client falls back to the offline rule-based assistant.
  */
 
-const MODEL = process.env.CITYPULSE_MODEL ?? "claude-haiku-5-5";
+const GEMINI_MODEL = process.env.GEMINI_MODEL ?? "gemini-flash-latest";
+const ANTHROPIC_MODEL = process.env.CITYPULSE_MODEL ?? "claude-haiku-5-5";
+
+type ChatTurn = { role: "user" | "assistant"; content: string };
+
+/** Google Gemini (free tier available at https://aistudio.google.com/apikey). */
+async function askGemini(apiKey: string, system: string, messages: ChatTurn[]): Promise<string> {
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: messages.map((m) => ({
+          role: m.role === "assistant" ? "model" : "user",
+          parts: [{ text: m.content }],
+        })),
+        generationConfig: { maxOutputTokens: 600, temperature: 0.4 },
+      }),
+    },
+  );
+  if (!res.ok) throw new Error(`Gemini ${res.status}: ${await res.text()}`);
+  const json = (await res.json()) as {
+    candidates?: { content?: { parts?: { text?: string }[] } }[];
+  };
+  return (json.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
+}
+
+/** Anthropic Claude (paid API). */
+async function askAnthropic(apiKey: string, system: string, messages: ChatTurn[]): Promise<string> {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+    },
+    body: JSON.stringify({ model: ANTHROPIC_MODEL, max_tokens: 500, system, messages }),
+  });
+  if (!res.ok) throw new Error(`Anthropic ${res.status}: ${await res.text()}`);
+  const json = (await res.json()) as { content?: { type: string; text?: string }[] };
+  return (json.content ?? [])
+    .filter((c) => c.type === "text")
+    .map((c) => c.text ?? "")
+    .join("")
+    .trim();
+}
 const MAX_MESSAGE_CHARS = 800;
 
 const bodySchema = z.object({
@@ -70,8 +118,9 @@ export async function POST(request: Request) {
     return Response.json({ error: "bad_request" }, { status: 400 });
   }
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
+  const geminiKey = process.env.GEMINI_API_KEY;
+  const anthropicKey = process.env.ANTHROPIC_API_KEY;
+  if (!geminiKey && !anthropicKey) {
     // No key configured: the client uses the offline rule-based assistant.
     return Response.json({ fallback: true });
   }
@@ -114,42 +163,22 @@ export async function POST(request: Request) {
     lines.push(`Пользователь сейчас смотрит район с id "${body.selectedDistrictId}".`);
   }
 
-  const messages = [
+  const messages: ChatTurn[] = [
     ...body.history.slice(-10).map((m) => ({ role: m.role, content: m.text })),
-    { role: "user" as const, content: body.message },
+    { role: "user", content: body.message },
   ];
   // The API requires the conversation to start with a user turn.
   while (messages.length > 0 && messages[0].role !== "user") messages.shift();
 
   try {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 500,
-        system: systemPrompt(body.locale, lines.join("\n")),
-        messages,
-      }),
-    });
-    if (!res.ok) {
-      console.error("CityPulse AI error", res.status, await res.text());
-      return Response.json({ fallback: true });
-    }
-    const json = (await res.json()) as { content?: { type: string; text?: string }[] };
-    const reply = (json.content ?? [])
-      .filter((c) => c.type === "text")
-      .map((c) => c.text ?? "")
-      .join("")
-      .trim();
+    const system = systemPrompt(body.locale, lines.join("\n"));
+    const reply = geminiKey
+      ? await askGemini(geminiKey, system, messages)
+      : await askAnthropic(anthropicKey as string, system, messages);
     if (!reply) return Response.json({ fallback: true });
     return Response.json({ reply, source: "ai" });
   } catch (error) {
-    console.error("CityPulse AI request failed", error);
+    console.error("CityPulse AI request failed", error instanceof Error ? error.message : error);
     return Response.json({ fallback: true });
   }
 }
