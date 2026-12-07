@@ -71,18 +71,17 @@ services/
 components/
   widgets/smog-risk-widget.tsx   виджет риска смога: 24 часа + рейтинг районов
   chat/city-chat.tsx             чат с ИИ
-  map/city-map.tsx               карта Mapbox
+  map/city-map.tsx               карта MapLibre (бесплатные тайлы CARTO, без ключа)
 ```
 
 UI не обращается к внешним API напрямую — данные загружаются и нормализуются в `services/` (валидация через zod).
 
-**Стек:** Next.js 16 (App Router), TypeScript, Tailwind CSS 4, Mapbox (`react-map-gl`), Framer Motion, zod, Google Gemini API (или Anthropic API), Open-Meteo.
+**Стек:** Next.js 16 (App Router), TypeScript, Tailwind CSS 4, MapLibre GL (`react-map-gl`) + тайлы CARTO, Framer Motion, zod, Google Gemini API (или Anthropic API), Open-Meteo.
 
 ## Запуск
 
 ```bash
 cp .env.example .env.local
-# NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN — токен Mapbox
 # GEMINI_API_KEY — бесплатный ключ Google AI Studio: https://aistudio.google.com/apikey
 #   (без ключа чат работает в офлайн-режиме по правилам)
 npm install
@@ -109,4 +108,5 @@ npm run build
 ## Источники данных
 
 - [Open-Meteo](https://open-meteo.com/) — погода и качество воздуха (CC BY 4.0).
+- Подложка карты — [CARTO](https://carto.com/attributions) Dark Matter, © OpenStreetMap contributors.
 - Границы районов (`public/data/almaty-districts.geojson`) — [OpenStreetMap](https://www.openstreetmap.org/) через [polygons.openstreetmap.fr](https://polygons.openstreetmap.fr/). © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright).

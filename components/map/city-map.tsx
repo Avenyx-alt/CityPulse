@@ -10,11 +10,14 @@ import MapGL, {
   Source,
   type MapMouseEvent,
   type MapRef,
-} from "react-map-gl/mapbox";
-import "mapbox-gl/dist/mapbox-gl.css";
+} from "react-map-gl/maplibre";
+import "maplibre-gl/dist/maplibre-gl.css";
 import type { DistrictData, MapLayerMode, MapPoint, SeismicData, TrafficRoute } from "@/types/city";
 import { boundsFromFeatureCollection, type LooseFeatureCollection } from "@/utils/geo-bbox";
 import { trafficHeatRgba } from "@/utils/traffic";
+
+// Free dark basemap (no API key): CARTO Dark Matter, © OpenStreetMap contributors, © CARTO.
+const MAP_STYLE = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
 
 interface GeoDistrictProps {
   id: string;
@@ -69,7 +72,6 @@ export function CityMap({
   onSelectDistrict,
   onViewportPointsChange,
 }: Props) {
-  const token = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
   const mapRef = useRef<MapRef | null>(null);
   const [baseGeo, setBaseGeo] = useState<LooseFeatureCollection | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -217,19 +219,14 @@ export function CityMap({
     [onSelectDistrict],
   );
 
-  if (!token) {
-    return <div className="h-full w-full grid place-items-center text-zinc-300">Missing Mapbox token</div>;
-  }
-
   const hoverPaintToken = hoverId ?? noneToken;
   const selectedPaintToken = selectedDistrictId === "all" ? noneToken : selectedDistrictId;
 
   return (
     <MapGL
       ref={mapRef}
-      mapboxAccessToken={token}
       initialViewState={{ latitude: 43.2389, longitude: 76.8897, zoom: 10.7 }}
-      mapStyle="mapbox://styles/mapbox/dark-v11"
+      mapStyle={MAP_STYLE}
       style={{ width: "100%", height: "100%" }}
       interactiveLayerIds={interactiveIds}
       onMouseMove={onDistrictHover}
