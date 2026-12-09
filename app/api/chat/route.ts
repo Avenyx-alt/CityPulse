@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { fetchAirQualityData } from "@/services/airQualityService";
 import { fetchWeatherData } from "@/services/weatherService";
-import { fetchSmogForecast, summarizeSmogForecast } from "@/services/smogForecastService";
+import {
+  fetchSmogForecast,
+  summarizeSmogForecast,
+} from "@/services/smogForecastService";
 import { askLLM, hasLLM, type ChatTurn } from "@/services/llmService";
 
 /**
@@ -14,7 +17,7 @@ import { askLLM, hasLLM, type ChatTurn } from "@/services/llmService";
  * key the client falls back to the offline rule-based assistant.
  */
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const MAX_MESSAGE_CHARS = 800;
 
@@ -23,11 +26,21 @@ const bodySchema = z.object({
   locale: z.enum(["ru", "en"]),
   selectedDistrictId: z.string().max(40).optional(),
   history: z
-    .array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(4000) }))
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        text: z.string().max(4000),
+      }),
+    )
     .max(20)
     .default([]),
   demoDistricts: z
-    .array(z.object({ name: z.string().max(60), trafficLevel: z.number().min(0).max(100) }))
+    .array(
+      z.object({
+        name: z.string().max(60),
+        trafficLevel: z.number().min(0).max(100),
+      }),
+    )
     .max(20)
     .default([]),
 });
@@ -61,7 +74,8 @@ function systemPrompt(locale: "ru" | "en", context: string): string {
 }
 
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   if (rateLimited(ip)) {
     return Response.json({ error: "rate_limited" }, { status: 429 });
   }
@@ -96,12 +110,16 @@ export async function POST(request: Request) {
   }
   if (air.status === "fulfilled") {
     const a = air.value;
-    lines.push(`Качество воздуха по городу (реальные данные Open-Meteo): US AQI ${a.aqi}, PM2.5 ${a.pm25} мкг/м³, PM10 ${a.pm10} мкг/м³.`);
+    lines.push(
+      `Качество воздуха по городу (реальные данные Open-Meteo): US AQI ${a.aqi}, PM2.5 ${a.pm25} мкг/м³, PM10 ${a.pm10} мкг/м³.`,
+    );
   } else {
     lines.push("Качество воздуха: данные недоступны.");
   }
   if (smog.status === "fulfilled" && smog.value.length > 0) {
-    lines.push("Прогноз риска смога по районам (реальный прогноз Open-Meteo, расчёт CityPulse):");
+    lines.push(
+      "Прогноз риска смога по районам (реальный прогноз Open-Meteo, расчёт CityPulse):",
+    );
     lines.push(summarizeSmogForecast(smog.value));
   } else {
     lines.push("Прогноз риска смога: недоступен.");
@@ -109,11 +127,15 @@ export async function POST(request: Request) {
   if (body.demoDistricts.length > 0) {
     lines.push(
       "ДЕМО-данные (симуляция, не реальные измерения) — загруженность дорог по районам, 0–100: " +
-        body.demoDistricts.map((d) => `${d.name} ${Math.round(d.trafficLevel)}`).join(", "),
+        body.demoDistricts
+          .map((d) => `${d.name} ${Math.round(d.trafficLevel)}`)
+          .join(", "),
     );
   }
   if (body.selectedDistrictId && body.selectedDistrictId !== "all") {
-    lines.push(`Пользователь сейчас смотрит район с id "${body.selectedDistrictId}".`);
+    lines.push(
+      `Пользователь сейчас смотрит район с id "${body.selectedDistrictId}".`,
+    );
   }
 
   const messages: ChatTurn[] = [
@@ -125,11 +147,18 @@ export async function POST(request: Request) {
 
   try {
     const system = systemPrompt(body.locale, lines.join("\n"));
-    const reply = await askLLM(system, messages);
+    const reply = await askLLM(system, messages, {
+      lowThinking: true,
+      maxTokens: 1024,
+      timeoutMs: 30_000,
+    });
     if (!reply) return Response.json({ fallback: true });
     return Response.json({ reply, source: "ai" });
   } catch (error) {
-    console.error("CityPulse AI request failed", error instanceof Error ? error.message : error);
+    console.error(
+      "CityPulse AI request failed",
+      error instanceof Error ? error.message : error,
+    );
     return Response.json({ fallback: true });
   }
 }
