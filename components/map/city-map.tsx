@@ -18,6 +18,13 @@ import { boundsFromFeatureCollection, type LooseFeatureCollection } from "@/util
 import { trafficHeatRgba } from "@/utils/traffic";
 
 // Free dark basemap (no API key): CARTO Dark Matter, © OpenStreetMap contributors, © CARTO.
+/** Keep the city clear of the top bar and the side panel on desktop. */
+function panelPadding() {
+  return typeof window !== "undefined" && window.innerWidth >= 768
+    ? { top: 230, left: 400, right: 40, bottom: 20 }
+    : { top: 40, left: 20, right: 20, bottom: 20 };
+}
+
 const MAP_STYLE = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
 
 interface GeoDistrictProps {
@@ -153,8 +160,9 @@ export function CityMap({
     [routes]
   );
 
+  const didFit = useRef(false);
   useEffect(() => {
-    if (!districtData) return;
+    if (!districtData || didFit.current) return;
     const map = mapRef.current?.getMap();
     if (!map) return;
     const bbox = boundsFromFeatureCollection(districtData);
@@ -165,9 +173,10 @@ export function CityMap({
           [bbox[0], bbox[1]],
           [bbox[2], bbox[3]],
         ],
-        { padding: 52, duration: 1100, maxZoom: 12.2 },
+        { padding: panelPadding(), duration: 1100, maxZoom: 12.2 },
       );
     };
+    didFit.current = true;
     if (map.isStyleLoaded()) {
       apply();
     } else {
@@ -183,9 +192,11 @@ export function CityMap({
     if (!district) {
       return;
     }
+    const centroid = DISTRICT_CENTROIDS.find((c) => c.id === district.id);
     mapRef.current.flyTo({
-      center: [district.center.lng, district.center.lat],
-      zoom: 12,
+      center: centroid ? [centroid.lng, centroid.lat] : [district.center.lng, district.center.lat],
+      zoom: 11.4,
+      padding: panelPadding(),
       duration: 1100,
       essential: true,
     });
@@ -239,10 +250,7 @@ export function CityMap({
         longitude: 76.915,
         zoom: 10.6,
         // keep the city clear of the top bar and the side panel on desktop
-        padding:
-          typeof window !== "undefined" && window.innerWidth >= 768
-            ? { top: 230, left: 400, right: 40, bottom: 20 }
-            : { top: 0, left: 0, right: 0, bottom: 0 },
+        padding: panelPadding(),
       }}
       mapStyle={MAP_STYLE}
       style={{ width: "100%", height: "100%" }}
