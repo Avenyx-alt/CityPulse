@@ -170,7 +170,7 @@ export function DashboardClient({
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.08, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
-        <WeatherAirWidget weather={data.weather} air={data.air} locale={data.locale} />
+        {layerMode !== "smog" && <WeatherAirWidget weather={data.weather} air={data.air} locale={data.locale} />}
         <AiBriefWidget locale={data.locale} selectedDistrictId={data.selectedDistrictId} />
         <SmogRiskWidget forecast={smog} locale={data.locale} selectedDistrictId={data.selectedDistrictId} />
         {layerMode !== "smog" && <AlertsWidget alerts={data.alerts} locale={data.locale} />}

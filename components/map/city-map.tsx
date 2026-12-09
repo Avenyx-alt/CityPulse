@@ -234,7 +234,16 @@ export function CityMap({
   return (
     <MapGL
       ref={mapRef}
-      initialViewState={{ latitude: 43.2389, longitude: 76.8897, zoom: 10.7 }}
+      initialViewState={{
+        latitude: 43.265,
+        longitude: 76.915,
+        zoom: 10.6,
+        // keep the city clear of the top bar and the side panel on desktop
+        padding:
+          typeof window !== "undefined" && window.innerWidth >= 768
+            ? { top: 230, left: 400, right: 40, bottom: 20 }
+            : { top: 0, left: 0, right: 0, bottom: 0 },
+      }}
       mapStyle={MAP_STYLE}
       style={{ width: "100%", height: "100%" }}
       interactiveLayerIds={interactiveIds}
