@@ -22,7 +22,7 @@ export function AiBriefWidget({
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/brief?locale=${locale}`)
+    fetch(`/api/brief?locale=${locale}`, { signal: AbortSignal.timeout(60_000) })
       .then((r) => r.json() as Promise<{ available: boolean; brief?: AiBrief }>)
       .then((json) => {
         if (cancelled) return;

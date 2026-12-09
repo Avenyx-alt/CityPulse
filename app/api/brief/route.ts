@@ -30,6 +30,8 @@ const briefSchema = z.object({
     .min(1),
 });
 
+export const maxDuration = 60;
+
 const CACHE_MS = 30 * 60_000;
 const cache = new Map<string, { at: number; brief: AiBrief }>();
 const inflight = new Map<string, Promise<AiBrief>>();
@@ -64,7 +66,7 @@ async function generateBrief(locale: "ru" | "en"): Promise<AiBrief> {
     hourlyProfiles(smog),
   ].join("\n");
 
-  const reply = await askLLM(system, [{ role: "user", content: data }]);
+  const reply = await askLLM(system, [{ role: "user", content: data }], { json: true, maxTokens: 8192 });
   const parsed = briefSchema.parse(extractJson(reply));
   const known = new Map(smog.map((d) => [d.districtId, d.districtName]));
   return {

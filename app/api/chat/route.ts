@@ -14,6 +14,8 @@ import { askLLM, hasLLM, type ChatTurn } from "@/services/llmService";
  * key the client falls back to the offline rule-based assistant.
  */
 
+export const maxDuration = 60;
+
 const MAX_MESSAGE_CHARS = 800;
 
 const bodySchema = z.object({

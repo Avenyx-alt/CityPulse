@@ -16,16 +16,28 @@ const ANTHROPIC_MODEL = process.env.CITYPULSE_MODEL ?? "claude-haiku-5-5";
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 
 /** Google Gemini (free tier available at https://aistudio.google.com/apikey). */
-async function askGemini(apiKey: string, system: string, messages: ChatTurn[]): Promise<string> {
+export interface LLMOptions {
+  /** Ask for a JSON-only reply. */
+  json?: boolean;
+  maxTokens?: number;
+}
+
+async function askGemini(
+  apiKey: string,
+  system: string,
+  messages: ChatTurn[],
+  opts: LLMOptions = {},
+): Promise<string> {
   let lastError: unknown;
   for (const model of [...new Set(GEMINI_MODELS)]) {
     try {
-      return await askGeminiModel(model, apiKey, system, messages);
+      return await askGeminiModel(model, apiKey, system, messages, opts);
     } catch (error) {
       lastError = error;
       const msg = error instanceof Error ? error.message : "";
       // Only fall through to another model on temporary/unavailable errors.
-      if (!/Gemini (429|500|503|404)/.test(msg)) throw error;
+      if (!/Gemini (429|500|503|404|timeout)|empty reply/.test(msg))
+        throw error;
       console.warn(msg.slice(0, 200));
     }
   }
@@ -37,31 +49,58 @@ async function askGeminiModel(
   apiKey: string,
   system: string,
   messages: ChatTurn[],
+  opts: LLMOptions,
 ): Promise<string> {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: messages.map((m) => ({
-          role: m.role === "assistant" ? "model" : "user",
-          parts: [{ text: m.content }],
-        })),
-        generationConfig: { maxOutputTokens: 600, temperature: 0.4 },
-      }),
-    },
-  );
+  let res: Response;
+  try {
+    res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: messages.map((m) => ({
+            role: m.role === "assistant" ? "model" : "user",
+            parts: [{ text: m.content }],
+          })),
+          generationConfig: {
+            // Generous budget: "thinking" models spend part of it before answering.
+            maxOutputTokens: opts.maxTokens ?? 2048,
+            temperature: 0.4,
+            ...(opts.json ? { responseMimeType: "application/json" } : {}),
+          },
+        }),
+        signal: AbortSignal.timeout(25_000),
+      },
+    );
+  } catch (error) {
+    throw new Error(
+      `Gemini timeout (${model}): ${error instanceof Error ? error.message : error}`,
+    );
+  }
   if (!res.ok) throw new Error(`Gemini ${res.status}: ${await res.text()}`);
   const json = (await res.json()) as {
     candidates?: { content?: { parts?: { text?: string }[] } }[];
   };
-  return (json.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
+  const text = (json.candidates?.[0]?.content?.parts ?? [])
+    .map((p) => p.text ?? "")
+    .join("")
+    .trim();
+  if (!text) throw new Error(`Gemini empty reply (${model})`);
+  return text;
 }
 
 /** Anthropic Claude (paid API). */
-async function askAnthropic(apiKey: string, system: string, messages: ChatTurn[]): Promise<string> {
+async function askAnthropic(
+  apiKey: string,
+  system: string,
+  messages: ChatTurn[],
+  opts: LLMOptions = {},
+): Promise<string> {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -69,10 +108,18 @@ async function askAnthropic(apiKey: string, system: string, messages: ChatTurn[]
       "x-api-key": apiKey,
       "anthropic-version": "2023-06-01",
     },
-    body: JSON.stringify({ model: ANTHROPIC_MODEL, max_tokens: 500, system, messages }),
+    body: JSON.stringify({
+      model: ANTHROPIC_MODEL,
+      max_tokens: opts.maxTokens ?? 1024,
+      system,
+      messages,
+    }),
+    signal: AbortSignal.timeout(25_000),
   });
   if (!res.ok) throw new Error(`Anthropic ${res.status}: ${await res.text()}`);
-  const json = (await res.json()) as { content?: { type: string; text?: string }[] };
+  const json = (await res.json()) as {
+    content?: { type: string; text?: string }[];
+  };
   return (json.content ?? [])
     .filter((c) => c.type === "text")
     .map((c) => c.text ?? "")
@@ -85,11 +132,15 @@ export function hasLLM(): boolean {
 }
 
 /** Ask the configured LLM. Throws if no key is configured or all models fail. */
-export async function askLLM(system: string, messages: ChatTurn[]): Promise<string> {
+export async function askLLM(
+  system: string,
+  messages: ChatTurn[],
+  opts: LLMOptions = {},
+): Promise<string> {
   const geminiKey = process.env.GEMINI_API_KEY;
-  if (geminiKey) return askGemini(geminiKey, system, messages);
+  if (geminiKey) return askGemini(geminiKey, system, messages, opts);
   const anthropicKey = process.env.ANTHROPIC_API_KEY;
-  if (anthropicKey) return askAnthropic(anthropicKey, system, messages);
+  if (anthropicKey) return askAnthropic(anthropicKey, system, messages, opts);
   throw new Error("No LLM API key configured");
 }
 
