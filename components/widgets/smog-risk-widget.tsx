@@ -106,8 +106,8 @@ export function SmogRiskWidget({
 
       <p className="mt-3 text-[10px] leading-snug text-zinc-500">
         {ru
-          ? "Индекс = 50% прогноз PM2.5 + 25% штиль + 25% инверсия (низкий слой перемешивания); осадки снижают риск. Данные: Open-Meteo."
-          : "Index = 50% forecast PM2.5 + 25% calm wind + 25% inversion (shallow mixing layer); precipitation lowers risk. Data: Open-Meteo."}
+          ? "Индекс = 50% прогноз PM2.5 + 25% штиль + 25% инверсия (низкий слой перемешивания); осадки снижают риск. PM2.5 откалиброван по районам (Almaty Air Initiative). Данные: Open-Meteo."
+          : "Index = 50% forecast PM2.5 + 25% calm wind + 25% inversion (shallow mixing layer); precipitation lowers risk. PM2.5 calibrated per district (Almaty Air Initiative). Data: Open-Meteo."}
       </p>
     </div>
   );

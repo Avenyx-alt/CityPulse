@@ -26,6 +26,31 @@ export const DISTRICT_CENTROIDS: { id: string; name: string; lat: number; lng: n
 
 const HOURS_AHEAD = 24;
 
+/**
+ * District calibration. Open-Meteo (CAMS) air-quality models have a ~10 km grid,
+ * so neighbouring districts get almost the same PM2.5. Ground sensors show a
+ * strong gradient: the lower (northern) districts breathe much dirtier air than
+ * those at the foot of the mountains. We scale the modelled PM2.5 by each
+ * district's measured annual mean PM2.5 relative to the city mean.
+ * Source: Almaty Air Initiative, annual mean PM2.5 by district (µg/m³), via
+ * Kazinform (inform.kz) — city mean 31.2 µg/m³.
+ */
+const CITY_MEAN_PM25 = 31.2;
+export const DISTRICT_PM25_ANNUAL: Record<string, number> = {
+  turksib: 46.8,
+  zhetysu: 37.9,
+  alatau: 37.7,
+  almaly: 30.9,
+  nauryzbay: 27.1,
+  auezov: 25.8,
+  medeu: 25.8,
+  bostandyk: 22.1,
+};
+export function districtFactor(districtId: string): number {
+  const annual = DISTRICT_PM25_ANNUAL[districtId];
+  return annual ? annual / CITY_MEAN_PM25 : 1;
+}
+
 const nullableNums = z.array(z.number().nullable());
 
 const weatherSchema = z.object({
@@ -119,7 +144,8 @@ export async function fetchSmogForecast(): Promise<DistrictSmogForecast[]> {
     for (let k = start; k < Math.min(start + HOURS_AHEAD, w.hourly.time.length); k++) {
       const time = w.hourly.time[k];
       const ai = airIndexByTime.get(time);
-      const pm25 = ai == null ? null : a.hourly.pm2_5[ai];
+      const rawPm = ai == null ? null : a.hourly.pm2_5[ai];
+      const pm25 = rawPm == null ? null : rawPm * districtFactor(district.id);
       const windMs = w.hourly.wind_speed_10m[k];
       const mixingHeightM = w.hourly.boundary_layer_height?.[k] ?? null;
       const precipitationMm = w.hourly.precipitation[k];
