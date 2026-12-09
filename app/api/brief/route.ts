@@ -99,6 +99,11 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error("CityPulse AI brief failed", error instanceof Error ? error.message.slice(0, 300) : error);
     if (hit) return Response.json({ available: true, brief: hit.brief, stale: true });
-    return Response.json({ available: false, error: "ai_unavailable" });
+    const debug = new URL(request.url).searchParams.get("debug") === "1";
+    return Response.json({
+      available: false,
+      error: "ai_unavailable",
+      ...(debug && error instanceof Error ? { detail: error.message.slice(0, 300) } : {}),
+    });
   }
 }
