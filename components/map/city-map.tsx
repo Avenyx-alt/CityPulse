@@ -224,7 +224,7 @@ export function CityMap({
       initialViewState={{
         latitude: 43.265,
         longitude: 76.915,
-        zoom: 10.6,
+        zoom: 10.1,
         // keep the city clear of the top bar and the side panel on desktop
         padding: panelPadding(),
       }}

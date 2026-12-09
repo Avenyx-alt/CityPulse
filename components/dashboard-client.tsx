@@ -14,7 +14,12 @@ import { CityChat } from "@/components/chat/city-chat";
 import { CityAnalysisModal } from "@/components/panels/city-analysis-modal";
 import { Button } from "@/components/ui/button";
 import { BarChart3, Clock } from "lucide-react";
-import type { AirQualityData, DistrictSmogForecast, MapLayerMode, WeatherData } from "@/types/city";
+import type {
+  AirQualityData,
+  DistrictSmogForecast,
+  MapLayerMode,
+  WeatherData,
+} from "@/types/city";
 import { t } from "@/utils/i18n";
 
 export function DashboardClient({
@@ -29,7 +34,9 @@ export function DashboardClient({
   const data = useDashboardData(weather, air);
   const i18n = t(data.locale);
   const [layerMode, setLayerMode] = useState<MapLayerMode>("smog");
-  const [visiblePointIds, setVisiblePointIds] = useState<string[]>(() => data.points.map((p) => p.id));
+  const [visiblePointIds, setVisiblePointIds] = useState<string[]>(() =>
+    data.points.map((p) => p.id),
+  );
   const [isAnalysisOpen, setIsAnalysisOpen] = useState(false);
   const [timeAgo, setTimeAgo] = useState(0);
 
@@ -69,7 +76,9 @@ export function DashboardClient({
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{i18n.title}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              {i18n.title}
+            </h1>
             <p className="text-sm text-zinc-300">{i18n.subtitle}</p>
           </div>
           <div className="pointer-events-auto flex flex-wrap items-center gap-2">
@@ -132,13 +141,13 @@ export function DashboardClient({
                 {i18n.layerSeismic}
               </button>
             </div>
-            
+
             <button
-               onClick={() => setIsAnalysisOpen(true)}
-               className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-[0_0_15px_rgba(34,211,238,0.4)] transition hover:scale-105 hover:shadow-[0_0_25px_rgba(34,211,238,0.6)]"
+              onClick={() => setIsAnalysisOpen(true)}
+              className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-[0_0_15px_rgba(34,211,238,0.4)] transition hover:scale-105 hover:shadow-[0_0_25px_rgba(34,211,238,0.6)]"
             >
-               <BarChart3 className="size-3.5" />
-               {data.locale === "ru" ? "Анализ города" : "City Analysis"}
+              <BarChart3 className="size-3.5" />
+              {data.locale === "ru" ? "Анализ города" : "City Analysis"}
             </button>
           </div>
         </div>
@@ -152,16 +161,28 @@ export function DashboardClient({
               )
             ) : (
               <>
-                {i18n.visiblePoints}: <span className="text-cyan-200/90">{visiblePointIds.length}</span>
+                {i18n.visiblePoints}:{" "}
+                <span className="text-cyan-200/90">
+                  {visiblePointIds.length}
+                </span>
               </>
             )}
           </p>
           <div className="flex items-center gap-1 text-[10px] text-zinc-500 opacity-80 transition-opacity motion-safe:animate-pulse">
             <Clock className="size-3" />
-            <span>{data.locale === "ru" ? `Обновлено ${timeAgo} сек. назад` : `Updated ${timeAgo}s ago`}</span>
+            <span>
+              {data.locale === "ru"
+                ? `Обновлено ${timeAgo} сек. назад`
+                : `Updated ${timeAgo}s ago`}
+            </span>
           </div>
         </div>
-        <SmogKpiBar smog={smog} air={data.air} weather={data.weather} locale={data.locale} />
+        <SmogKpiBar
+          smog={smog}
+          air={data.air}
+          weather={data.weather}
+          locale={data.locale}
+        />
       </motion.div>
 
       <motion.div
@@ -170,25 +191,42 @@ export function DashboardClient({
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.08, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
-        {layerMode !== "smog" && <WeatherAirWidget weather={data.weather} air={data.air} locale={data.locale} />}
-        <AiBriefWidget locale={data.locale} selectedDistrictId={data.selectedDistrictId} />
-        <SmogRiskWidget forecast={smog} locale={data.locale} selectedDistrictId={data.selectedDistrictId} />
-        {layerMode !== "smog" && <AlertsWidget alerts={data.alerts} locale={data.locale} />}
+        {layerMode !== "smog" && (
+          <WeatherAirWidget
+            weather={data.weather}
+            air={data.air}
+            locale={data.locale}
+          />
+        )}
+        <AiBriefWidget
+          locale={data.locale}
+          selectedDistrictId={data.selectedDistrictId}
+        />
+        <SmogRiskWidget
+          forecast={smog}
+          locale={data.locale}
+          selectedDistrictId={data.selectedDistrictId}
+        />
+        {layerMode !== "smog" && (
+          <AlertsWidget alerts={data.alerts} locale={data.locale} />
+        )}
       </motion.div>
 
-      <motion.div
-        className="absolute right-3 top-[7.5rem] z-10 w-[min(92vw,22rem)] sm:right-4 md:top-60"
-        initial={{ opacity: 0, x: 16 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ delay: 0.1, duration: 0.45 }}
-      >
-        <LocationDetailPanel
-          locale={data.locale}
-          point={data.selectedPoint}
-          insights={data.insights}
-          recommendations={data.recommendations}
-        />
-      </motion.div>
+      {(layerMode !== "smog" || data.selectedPoint) && (
+        <motion.div
+          className="absolute right-3 top-[7.5rem] z-10 w-[min(92vw,22rem)] sm:right-4 md:top-60"
+          initial={{ opacity: 0, x: 16 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.1, duration: 0.45 }}
+        >
+          <LocationDetailPanel
+            locale={data.locale}
+            point={data.selectedPoint}
+            insights={data.insights}
+            recommendations={data.recommendations}
+          />
+        </motion.div>
+      )}
 
       <CityChat
         key={data.locale}
@@ -199,7 +237,7 @@ export function DashboardClient({
         selectedDistrictId={data.selectedDistrictId}
       />
 
-      <CityAnalysisModal 
+      <CityAnalysisModal
         isOpen={isAnalysisOpen}
         onClose={() => setIsAnalysisOpen(false)}
         districts={data.districts}
