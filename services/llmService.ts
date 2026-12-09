@@ -20,6 +20,10 @@ export interface LLMOptions {
   /** Ask for a JSON-only reply. */
   json?: boolean;
   maxTokens?: number;
+  /** Per-model request timeout, ms (default 25 s). */
+  timeoutMs?: number;
+  /** Ask "thinking" models to think less (faster answers). */
+  lowThinking?: boolean;
 }
 
 async function askGemini(
@@ -72,9 +76,12 @@ async function askGeminiModel(
             maxOutputTokens: opts.maxTokens ?? 2048,
             temperature: 0.4,
             ...(opts.json ? { responseMimeType: "application/json" } : {}),
+            ...(opts.lowThinking
+              ? { thinkingConfig: { thinkingLevel: "low" } }
+              : {}),
           },
         }),
-        signal: AbortSignal.timeout(25_000),
+        signal: AbortSignal.timeout(opts.timeoutMs ?? 25_000),
       },
     );
   } catch (error) {
@@ -82,7 +89,17 @@ async function askGeminiModel(
       `Gemini timeout (${model}): ${error instanceof Error ? error.message : error}`,
     );
   }
-  if (!res.ok) throw new Error(`Gemini ${res.status}: ${await res.text()}`);
+  if (!res.ok) {
+    const body = await res.text();
+    // Older models do not know thinkingLevel: retry once without it.
+    if (res.status === 400 && opts.lowThinking && /thinking/i.test(body)) {
+      return askGeminiModel(model, apiKey, system, messages, {
+        ...opts,
+        lowThinking: false,
+      });
+    }
+    throw new Error(`Gemini ${res.status}: ${body}`);
+  }
   const json = (await res.json()) as {
     candidates?: { content?: { parts?: { text?: string }[] } }[];
   };

@@ -30,11 +30,12 @@ const briefSchema = z.object({
     .min(1),
 });
 
-export const maxDuration = 60;
+export const maxDuration = 180;
 
 const CACHE_MS = 30 * 60_000;
 const cache = new Map<string, { at: number; brief: AiBrief }>();
 const inflight = new Map<string, Promise<AiBrief>>();
+const failedAt = new Map<string, number>(); // back off 2 min after a failure
 
 async function generateBrief(locale: "ru" | "en"): Promise<AiBrief> {
   const [weather, air, smog] = await Promise.all([
@@ -46,7 +47,7 @@ async function generateBrief(locale: "ru" | "en"): Promise<AiBrief> {
   const ids = smog.map((d) => d.districtId).join(", ");
 
   const system = [
-    "Ты — CityPulse AI, аналитик качества воздуха Алматы.",
+    "Ты — CityPulse AI, аналитик качества воздуха Алматы. Пиши кратко.",
     `Напиши краткую ИИ-сводку на ${lang} языке по реальным данным ниже.`,
     "Правила: используй только переданные цифры, ничего не выдумывай; без медицинских диагнозов — только общие рекомендации;",
     "лучшее время для проветривания выбирай по часам с наименьшим индексом риска в ближайшие 24 часа и указывай интервал (например «14:00–16:00»);",
@@ -66,7 +67,12 @@ async function generateBrief(locale: "ru" | "en"): Promise<AiBrief> {
     hourlyProfiles(smog),
   ].join("\n");
 
-  const reply = await askLLM(system, [{ role: "user", content: data }], { json: true, maxTokens: 8192 });
+  const reply = await askLLM(system, [{ role: "user", content: data }], {
+    json: true,
+    maxTokens: 8192,
+    timeoutMs: 55_000,
+    lowThinking: true,
+  });
   const parsed = briefSchema.parse(extractJson(reply));
   const known = new Map(smog.map((d) => [d.districtId, d.districtName]));
   return {
@@ -74,17 +80,26 @@ async function generateBrief(locale: "ru" | "en"): Promise<AiBrief> {
     headline: parsed.headline,
     districts: parsed.districts
       .filter((d) => known.has(d.districtId))
-      .map((d) => ({ ...d, districtName: known.get(d.districtId) ?? d.districtId })),
+      .map((d) => ({
+        ...d,
+        districtName: known.get(d.districtId) ?? d.districtId,
+      })),
   };
 }
 
 export async function GET(request: Request) {
-  const locale = new URL(request.url).searchParams.get("locale") === "en" ? "en" : "ru";
+  const locale =
+    new URL(request.url).searchParams.get("locale") === "en" ? "en" : "ru";
   if (!hasLLM()) return Response.json({ available: false });
 
   const hit = cache.get(locale);
   if (hit && Date.now() - hit.at < CACHE_MS) {
     return Response.json({ available: true, brief: hit.brief });
+  }
+
+  const debug = new URL(request.url).searchParams.get("debug") === "1";
+  if (!debug && Date.now() - (failedAt.get(locale) ?? 0) < 2 * 60_000) {
+    return Response.json({ available: false, error: "ai_unavailable" });
   }
 
   try {
@@ -97,13 +112,19 @@ export async function GET(request: Request) {
     cache.set(locale, { at: Date.now(), brief });
     return Response.json({ available: true, brief });
   } catch (error) {
-    console.error("CityPulse AI brief failed", error instanceof Error ? error.message.slice(0, 300) : error);
-    if (hit) return Response.json({ available: true, brief: hit.brief, stale: true });
-    const debug = new URL(request.url).searchParams.get("debug") === "1";
+    failedAt.set(locale, Date.now());
+    console.error(
+      "CityPulse AI brief failed",
+      error instanceof Error ? error.message.slice(0, 300) : error,
+    );
+    if (hit)
+      return Response.json({ available: true, brief: hit.brief, stale: true });
     return Response.json({
       available: false,
       error: "ai_unavailable",
-      ...(debug && error instanceof Error ? { detail: error.message.slice(0, 900) } : {}),
+      ...(debug && error instanceof Error
+        ? { detail: error.message.slice(0, 900) }
+        : {}),
     });
   }
 }
