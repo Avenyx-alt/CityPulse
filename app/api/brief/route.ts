@@ -37,6 +37,13 @@ const cache = new Map<string, { at: number; brief: AiBrief }>();
 const inflight = new Map<string, Promise<AiBrief>>();
 const failedAt = new Map<string, number>(); // back off 2 min after a failure
 
+// Successful briefs are cached on Vercel's CDN, so visitors get them instantly
+// and a fresh one is generated in the background (stale-while-revalidate).
+const CDN_CACHE = {
+  "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600",
+};
+const NO_STORE = { "Cache-Control": "no-store" };
+
 async function generateBrief(locale: "ru" | "en"): Promise<AiBrief> {
   const [weather, air, smog] = await Promise.all([
     fetchWeatherData(),
@@ -94,12 +101,18 @@ export async function GET(request: Request) {
 
   const hit = cache.get(locale);
   if (hit && Date.now() - hit.at < CACHE_MS) {
-    return Response.json({ available: true, brief: hit.brief });
+    return Response.json(
+      { available: true, brief: hit.brief },
+      { headers: CDN_CACHE },
+    );
   }
 
   const debug = new URL(request.url).searchParams.get("debug") === "1";
   if (!debug && Date.now() - (failedAt.get(locale) ?? 0) < 2 * 60_000) {
-    return Response.json({ available: false, error: "ai_unavailable" });
+    return Response.json(
+      { available: false, error: "ai_unavailable" },
+      { headers: NO_STORE },
+    );
   }
 
   try {
@@ -110,7 +123,10 @@ export async function GET(request: Request) {
     }
     const brief = await job;
     cache.set(locale, { at: Date.now(), brief });
-    return Response.json({ available: true, brief });
+    return Response.json(
+      { available: true, brief },
+      { headers: debug ? NO_STORE : CDN_CACHE },
+    );
   } catch (error) {
     failedAt.set(locale, Date.now());
     console.error(
@@ -118,13 +134,19 @@ export async function GET(request: Request) {
       error instanceof Error ? error.message.slice(0, 300) : error,
     );
     if (hit)
-      return Response.json({ available: true, brief: hit.brief, stale: true });
-    return Response.json({
-      available: false,
-      error: "ai_unavailable",
-      ...(debug && error instanceof Error
-        ? { detail: error.message.slice(0, 900) }
-        : {}),
-    });
+      return Response.json(
+        { available: true, brief: hit.brief, stale: true },
+        { headers: NO_STORE },
+      );
+    return Response.json(
+      {
+        available: false,
+        error: "ai_unavailable",
+        ...(debug && error instanceof Error
+          ? { detail: error.message.slice(0, 900) }
+          : {}),
+      },
+      { headers: NO_STORE },
+    );
   }
 }
