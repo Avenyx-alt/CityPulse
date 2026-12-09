@@ -14,7 +14,7 @@ import MapGL, {
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { DistrictData, DistrictSmogForecast, MapLayerMode, MapPoint, SeismicData, TrafficRoute } from "@/types/city";
 import { DISTRICT_CENTROIDS } from "@/services/smogForecastService";
-import { boundsFromFeatureCollection, type LooseFeatureCollection } from "@/utils/geo-bbox";
+import type { LooseFeatureCollection } from "@/utils/geo-bbox";
 import { trafficHeatRgba } from "@/utils/traffic";
 
 // Free dark basemap (no API key): CARTO Dark Matter, © OpenStreetMap contributors, © CARTO.
@@ -159,30 +159,6 @@ export function CityMap({
     }),
     [routes]
   );
-
-  const didFit = useRef(false);
-  useEffect(() => {
-    if (!districtData || didFit.current) return;
-    const map = mapRef.current?.getMap();
-    if (!map) return;
-    const bbox = boundsFromFeatureCollection(districtData);
-    if (!bbox) return;
-    const apply = () => {
-      map.fitBounds(
-        [
-          [bbox[0], bbox[1]],
-          [bbox[2], bbox[3]],
-        ],
-        { padding: panelPadding(), duration: 1100, maxZoom: 12.2 },
-      );
-    };
-    didFit.current = true;
-    if (map.isStyleLoaded()) {
-      apply();
-    } else {
-      map.once("load", apply);
-    }
-  }, [districtData]);
 
   useEffect(() => {
     if (!mapRef.current || selectedDistrictId === "all") {
