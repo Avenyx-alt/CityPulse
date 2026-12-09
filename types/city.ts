@@ -1,5 +1,5 @@
 export type Locale = "ru" | "en";
-export type MapLayerMode = "traffic" | "pollution" | "seismic";
+export type MapLayerMode = "smog" | "traffic" | "pollution" | "seismic";
 
 export interface CityKpi {
   avgTraffic: number;

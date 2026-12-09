@@ -12,7 +12,8 @@ import MapGL, {
   type MapRef,
 } from "react-map-gl/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { DistrictData, MapLayerMode, MapPoint, SeismicData, TrafficRoute } from "@/types/city";
+import type { DistrictData, DistrictSmogForecast, MapLayerMode, MapPoint, SeismicData, TrafficRoute } from "@/types/city";
+import { DISTRICT_CENTROIDS } from "@/services/smogForecastService";
 import { boundsFromFeatureCollection, type LooseFeatureCollection } from "@/utils/geo-bbox";
 import { trafficHeatRgba } from "@/utils/traffic";
 
@@ -33,14 +34,20 @@ interface Props {
   routes: TrafficRoute[];
   selectedDistrictId: string;
   layerMode: MapLayerMode;
+  smog?: DistrictSmogForecast[];
   activePointId?: string;
   onSelectPoint: (point: MapPoint) => void;
   onSelectDistrict: (districtId: string) => void;
   onViewportPointsChange: (pointIds: string[]) => void;
 }
 
-function mergeDistrictData(base: LooseFeatureCollection, districts: DistrictData[]): LooseFeatureCollection {
+function mergeDistrictData(
+  base: LooseFeatureCollection,
+  districts: DistrictData[],
+  smog?: DistrictSmogForecast[],
+): LooseFeatureCollection {
   const trafficById = new Map(districts.map((d) => [d.id, d.trafficLevel]));
+  const smogById = new Map((smog ?? []).map((d) => [d.districtId, d.current.score]));
   return {
     type: "FeatureCollection",
     features: base.features.map((feature) => {
@@ -54,6 +61,7 @@ function mergeDistrictData(base: LooseFeatureCollection, districts: DistrictData
         properties: {
           ...props,
           trafficLevel,
+          smogScore: smogById.get(props.id) ?? 0,
         },
       };
     }),
@@ -67,6 +75,7 @@ export function CityMap({
   routes,
   selectedDistrictId,
   layerMode,
+  smog,
   activePointId,
   onSelectPoint,
   onSelectDistrict,
@@ -103,8 +112,8 @@ export function CityMap({
 
   const districtData = useMemo(() => {
     if (!baseGeo) return null;
-    return mergeDistrictData(baseGeo, districts);
-  }, [baseGeo, districts]);
+    return mergeDistrictData(baseGeo, districts, smog);
+  }, [baseGeo, districts, smog]);
 
   const heatSource = useMemo(
     () => ({
@@ -255,21 +264,38 @@ export function CityMap({
             id="district-fill"
             type="fill"
             paint={{
-              "fill-color": [
-                "interpolate",
-                ["linear"],
-                ["get", "trafficLevel"],
-                0,
-                "rgba(34,197,94,0.22)",
-                45,
-                "rgba(34,197,94,0.15)",
-                55,
-                "rgba(250,204,21,0.28)",
-                75,
-                "rgba(249,115,22,0.32)",
-                100,
-                "rgba(239,68,68,0.38)",
-              ],
+              "fill-color":
+                layerMode === "smog"
+                  ? [
+                      "interpolate",
+                      ["linear"],
+                      ["get", "smogScore"],
+                      0,
+                      "rgba(16,185,129,0.30)",
+                      30,
+                      "rgba(250,204,21,0.34)",
+                      50,
+                      "rgba(249,115,22,0.42)",
+                      70,
+                      "rgba(239,68,68,0.50)",
+                      100,
+                      "rgba(190,18,60,0.60)",
+                    ]
+                  : [
+                      "interpolate",
+                      ["linear"],
+                      ["get", "trafficLevel"],
+                      0,
+                      "rgba(34,197,94,0.22)",
+                      45,
+                      "rgba(34,197,94,0.15)",
+                      55,
+                      "rgba(250,204,21,0.28)",
+                      75,
+                      "rgba(249,115,22,0.32)",
+                      100,
+                      "rgba(239,68,68,0.38)",
+                    ],
               "fill-opacity": [
                 "case",
                 ["==", ["get", "id"], hoverPaintToken],
@@ -375,7 +401,7 @@ export function CityMap({
         </Popup>
       )}
 
-      {layerMode !== "seismic" && (
+      {(layerMode === "traffic" || layerMode === "pollution") && (
         <Source id="heat-source" type="geojson" data={heatSource as GeoJSON.FeatureCollection}>
           <Layer
             id="heatmap-layer"
@@ -405,7 +431,42 @@ export function CityMap({
           />
         </Source>
       )}
-      {points.map((point) => (
+      {layerMode === "smog" &&
+        smog?.map((d) => {
+          const c = DISTRICT_CENTROIDS.find((x) => x.id === d.districtId);
+          if (!c) return null;
+          const s = d.current.score;
+          const tone =
+            s >= 70
+              ? "border-red-400/60 bg-red-500/85 shadow-[0_0_24px_rgba(239,68,68,0.65)]"
+              : s >= 50
+                ? "border-orange-300/60 bg-orange-500/85 shadow-[0_0_20px_rgba(249,115,22,0.55)]"
+                : s >= 30
+                  ? "border-amber-200/60 bg-amber-400/85 text-amber-950 shadow-[0_0_18px_rgba(250,204,21,0.5)]"
+                  : "border-emerald-200/60 bg-emerald-500/85 shadow-[0_0_18px_rgba(16,185,129,0.5)]";
+          return (
+            <Marker
+              key={`smog-${d.districtId}`}
+              latitude={c.lat}
+              longitude={c.lng}
+              onClick={(e) => {
+                e.originalEvent.stopPropagation();
+                onSelectDistrict(d.districtId);
+              }}
+            >
+              <button
+                type="button"
+                className={`flex cursor-pointer flex-col items-center rounded-xl border px-2.5 py-1 text-white backdrop-blur-sm transition hover:scale-110 ${tone} ${
+                  selectedDistrictId === d.districtId ? "ring-2 ring-white" : ""
+                }`}
+              >
+                <span className="text-base font-bold leading-none tabular-nums">{s}</span>
+                <span className="text-[10px] font-medium leading-tight opacity-90">{d.districtName}</span>
+              </button>
+            </Marker>
+          );
+        })}
+      {layerMode !== "smog" && points.map((point) => (
         <Marker
           key={point.id}
           latitude={point.lat}

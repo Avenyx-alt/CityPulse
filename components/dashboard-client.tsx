@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { useDashboardData } from "@/hooks/use-dashboard-data";
 import { CityMap } from "@/components/map/city-map";
-import { KpiBar } from "@/components/kpi/kpi-bar";
+import { SmogKpiBar } from "@/components/kpi/smog-kpi-bar";
 import { WeatherAirWidget } from "@/components/widgets/weather-air-widget";
 import { AlertsWidget } from "@/components/widgets/alerts-widget";
 import { SmogRiskWidget } from "@/components/widgets/smog-risk-widget";
@@ -28,7 +28,7 @@ export function DashboardClient({
 }) {
   const data = useDashboardData(weather, air);
   const i18n = t(data.locale);
-  const [layerMode, setLayerMode] = useState<MapLayerMode>("traffic");
+  const [layerMode, setLayerMode] = useState<MapLayerMode>("smog");
   const [visiblePointIds, setVisiblePointIds] = useState<string[]>(() => data.points.map((p) => p.id));
   const [isAnalysisOpen, setIsAnalysisOpen] = useState(false);
   const [timeAgo, setTimeAgo] = useState(0);
@@ -50,6 +50,7 @@ export function DashboardClient({
         routes={data.routes}
         selectedDistrictId={data.selectedDistrictId}
         layerMode={layerMode}
+        smog={smog}
         activePointId={data.selectedPoint?.id}
         onSelectPoint={data.setSelectedPoint}
         onSelectDistrict={(id) => {
@@ -104,6 +105,13 @@ export function DashboardClient({
             <div className="flex rounded-lg border border-white/15 bg-black/45 p-0.5 text-[11px] backdrop-blur-md sm:text-xs">
               <button
                 type="button"
+                className={`rounded-md px-3 py-1.5 transition-colors duration-300 ${layerMode === "smog" ? "bg-cyan-500/20 text-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.2)]" : "text-zinc-400 hover:text-zinc-200"}`}
+                onClick={() => setLayerMode("smog")}
+              >
+                {data.locale === "ru" ? "Риск смога" : "Smog risk"}
+              </button>
+              <button
+                type="button"
                 className={`rounded-md px-3 py-1.5 transition-colors duration-300 ${layerMode === "traffic" ? "bg-cyan-500/20 text-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.2)]" : "text-zinc-400 hover:text-zinc-200"}`}
                 onClick={() => setLayerMode("traffic")}
               >
@@ -136,14 +144,24 @@ export function DashboardClient({
         </div>
         <div className="flex justify-between items-end">
           <p className="text-xs text-zinc-400">
-            {i18n.visiblePoints}: <span className="text-cyan-200/90">{visiblePointIds.length}</span>
+            {layerMode === "smog" ? (
+              data.locale === "ru" ? (
+                "Нажмите на район на карте — ИИ покажет совет для него"
+              ) : (
+                "Tap a district on the map to see AI advice for it"
+              )
+            ) : (
+              <>
+                {i18n.visiblePoints}: <span className="text-cyan-200/90">{visiblePointIds.length}</span>
+              </>
+            )}
           </p>
           <div className="flex items-center gap-1 text-[10px] text-zinc-500 opacity-80 transition-opacity motion-safe:animate-pulse">
             <Clock className="size-3" />
             <span>{data.locale === "ru" ? `Обновлено ${timeAgo} сек. назад` : `Updated ${timeAgo}s ago`}</span>
           </div>
         </div>
-        <KpiBar kpi={data.kpi} locale={data.locale} />
+        <SmogKpiBar smog={smog} air={data.air} weather={data.weather} locale={data.locale} />
       </motion.div>
 
       <motion.div
