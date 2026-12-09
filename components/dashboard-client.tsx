@@ -165,7 +165,7 @@ export function DashboardClient({
       </motion.div>
 
       <motion.div
-        className="absolute bottom-3 left-3 z-10 max-h-[38vh] w-[min(100%-7rem,28rem)] space-y-3 overflow-y-auto pr-1 sm:bottom-4 sm:left-4 sm:max-h-[calc(100vh-10rem)]"
+        className="absolute bottom-3 left-3 z-10 max-h-[38vh] w-[min(100%-7rem,26rem)] space-y-3 overflow-y-auto pr-1 sm:bottom-4 sm:left-4 md:top-60 md:max-h-none"
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.08, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
@@ -173,11 +173,11 @@ export function DashboardClient({
         <WeatherAirWidget weather={data.weather} air={data.air} locale={data.locale} />
         <AiBriefWidget locale={data.locale} selectedDistrictId={data.selectedDistrictId} />
         <SmogRiskWidget forecast={smog} locale={data.locale} selectedDistrictId={data.selectedDistrictId} />
-        <AlertsWidget alerts={data.alerts} locale={data.locale} />
+        {layerMode !== "smog" && <AlertsWidget alerts={data.alerts} locale={data.locale} />}
       </motion.div>
 
       <motion.div
-        className="absolute right-3 top-[7.5rem] z-10 w-[min(92vw,22rem)] sm:right-4 sm:top-28"
+        className="absolute right-3 top-[7.5rem] z-10 w-[min(92vw,22rem)] sm:right-4 md:top-60"
         initial={{ opacity: 0, x: 16 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: 0.1, duration: 0.45 }}
