@@ -7,9 +7,9 @@
 // Tried in order: if a model is overloaded (503) or rate-limited (429), the next one is used.
 const GEMINI_MODELS = [
   process.env.GEMINI_MODEL ?? "gemini-flash-latest",
+  "gemini-3.5-flash",
   "gemini-flash-lite-latest",
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
+  "gemini-3.5-flash-lite",
 ];
 const ANTHROPIC_MODEL = process.env.CITYPULSE_MODEL ?? "claude-haiku-5-5";
 
@@ -28,20 +28,20 @@ async function askGemini(
   messages: ChatTurn[],
   opts: LLMOptions = {},
 ): Promise<string> {
-  let lastError: unknown;
+  const errors: string[] = [];
   for (const model of [...new Set(GEMINI_MODELS)]) {
     try {
       return await askGeminiModel(model, apiKey, system, messages, opts);
     } catch (error) {
-      lastError = error;
-      const msg = error instanceof Error ? error.message : "";
+      const msg = error instanceof Error ? error.message : String(error);
+      errors.push(`${model}: ${msg.slice(0, 120)}`);
       // Only fall through to another model on temporary/unavailable errors.
       if (!/Gemini (429|500|503|404|timeout)|empty reply/.test(msg))
         throw error;
       console.warn(msg.slice(0, 200));
     }
   }
-  throw lastError;
+  throw new Error(`All Gemini models failed — ${errors.join(" | ")}`);
 }
 
 async function askGeminiModel(

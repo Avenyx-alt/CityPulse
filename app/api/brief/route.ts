@@ -103,7 +103,7 @@ export async function GET(request: Request) {
     return Response.json({
       available: false,
       error: "ai_unavailable",
-      ...(debug && error instanceof Error ? { detail: error.message.slice(0, 300) } : {}),
+      ...(debug && error instanceof Error ? { detail: error.message.slice(0, 900) } : {}),
     });
   }
 }
