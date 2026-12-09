@@ -2,6 +2,7 @@ import { z } from "zod";
 import { fetchAirQualityData } from "@/services/airQualityService";
 import { fetchWeatherData } from "@/services/weatherService";
 import { fetchSmogForecast, summarizeSmogForecast } from "@/services/smogForecastService";
+import { askLLM, hasLLM, type ChatTurn } from "@/services/llmService";
 
 /**
  * CityPulse AI assistant.
@@ -13,81 +14,6 @@ import { fetchSmogForecast, summarizeSmogForecast } from "@/services/smogForecas
  * key the client falls back to the offline rule-based assistant.
  */
 
-// Tried in order: if a model is overloaded (503) or rate-limited (429), the next one is used.
-const GEMINI_MODELS = [
-  process.env.GEMINI_MODEL ?? "gemini-flash-latest",
-  "gemini-flash-lite-latest",
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-];
-const ANTHROPIC_MODEL = process.env.CITYPULSE_MODEL ?? "claude-haiku-5-5";
-
-type ChatTurn = { role: "user" | "assistant"; content: string };
-
-/** Google Gemini (free tier available at https://aistudio.google.com/apikey). */
-async function askGemini(apiKey: string, system: string, messages: ChatTurn[]): Promise<string> {
-  let lastError: unknown;
-  for (const model of [...new Set(GEMINI_MODELS)]) {
-    try {
-      return await askGeminiModel(model, apiKey, system, messages);
-    } catch (error) {
-      lastError = error;
-      const msg = error instanceof Error ? error.message : "";
-      // Only fall through to another model on temporary/unavailable errors.
-      if (!/Gemini (429|500|503|404)/.test(msg)) throw error;
-      console.warn(msg.slice(0, 200));
-    }
-  }
-  throw lastError;
-}
-
-async function askGeminiModel(
-  model: string,
-  apiKey: string,
-  system: string,
-  messages: ChatTurn[],
-): Promise<string> {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: messages.map((m) => ({
-          role: m.role === "assistant" ? "model" : "user",
-          parts: [{ text: m.content }],
-        })),
-        generationConfig: { maxOutputTokens: 600, temperature: 0.4 },
-      }),
-    },
-  );
-  if (!res.ok) throw new Error(`Gemini ${res.status}: ${await res.text()}`);
-  const json = (await res.json()) as {
-    candidates?: { content?: { parts?: { text?: string }[] } }[];
-  };
-  return (json.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
-}
-
-/** Anthropic Claude (paid API). */
-async function askAnthropic(apiKey: string, system: string, messages: ChatTurn[]): Promise<string> {
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": apiKey,
-      "anthropic-version": "2023-06-01",
-    },
-    body: JSON.stringify({ model: ANTHROPIC_MODEL, max_tokens: 500, system, messages }),
-  });
-  if (!res.ok) throw new Error(`Anthropic ${res.status}: ${await res.text()}`);
-  const json = (await res.json()) as { content?: { type: string; text?: string }[] };
-  return (json.content ?? [])
-    .filter((c) => c.type === "text")
-    .map((c) => c.text ?? "")
-    .join("")
-    .trim();
-}
 const MAX_MESSAGE_CHARS = 800;
 
 const bodySchema = z.object({
@@ -145,9 +71,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "bad_request" }, { status: 400 });
   }
 
-  const geminiKey = process.env.GEMINI_API_KEY;
-  const anthropicKey = process.env.ANTHROPIC_API_KEY;
-  if (!geminiKey && !anthropicKey) {
+  if (!hasLLM()) {
     // No key configured: the client uses the offline rule-based assistant.
     return Response.json({ fallback: true });
   }
@@ -199,9 +123,7 @@ export async function POST(request: Request) {
 
   try {
     const system = systemPrompt(body.locale, lines.join("\n"));
-    const reply = geminiKey
-      ? await askGemini(geminiKey, system, messages)
-      : await askAnthropic(anthropicKey as string, system, messages);
+    const reply = await askLLM(system, messages);
     if (!reply) return Response.json({ fallback: true });
     return Response.json({ reply, source: "ai" });
   } catch (error) {

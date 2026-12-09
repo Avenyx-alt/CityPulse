@@ -8,6 +8,7 @@ import { KpiBar } from "@/components/kpi/kpi-bar";
 import { WeatherAirWidget } from "@/components/widgets/weather-air-widget";
 import { AlertsWidget } from "@/components/widgets/alerts-widget";
 import { SmogRiskWidget } from "@/components/widgets/smog-risk-widget";
+import { AiBriefWidget } from "@/components/widgets/ai-brief-widget";
 import { LocationDetailPanel } from "@/components/panels/location-detail-panel";
 import { CityChat } from "@/components/chat/city-chat";
 import { CityAnalysisModal } from "@/components/panels/city-analysis-modal";
@@ -152,6 +153,7 @@ export function DashboardClient({
         transition={{ delay: 0.08, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
         <WeatherAirWidget weather={data.weather} air={data.air} locale={data.locale} />
+        <AiBriefWidget locale={data.locale} selectedDistrictId={data.selectedDistrictId} />
         <SmogRiskWidget forecast={smog} locale={data.locale} selectedDistrictId={data.selectedDistrictId} />
         <AlertsWidget alerts={data.alerts} locale={data.locale} />
       </motion.div>

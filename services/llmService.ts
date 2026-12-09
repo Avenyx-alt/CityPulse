@@ -1,0 +1,102 @@
+/**
+ * LLM provider layer used by the AI features (chat + daily AI brief).
+ * Gemini if GEMINI_API_KEY is set (free tier), otherwise Anthropic if
+ * ANTHROPIC_API_KEY is set. Keys stay on the server.
+ */
+
+// Tried in order: if a model is overloaded (503) or rate-limited (429), the next one is used.
+const GEMINI_MODELS = [
+  process.env.GEMINI_MODEL ?? "gemini-flash-latest",
+  "gemini-flash-lite-latest",
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+];
+const ANTHROPIC_MODEL = process.env.CITYPULSE_MODEL ?? "claude-haiku-5-5";
+
+export type ChatTurn = { role: "user" | "assistant"; content: string };
+
+/** Google Gemini (free tier available at https://aistudio.google.com/apikey). */
+async function askGemini(apiKey: string, system: string, messages: ChatTurn[]): Promise<string> {
+  let lastError: unknown;
+  for (const model of [...new Set(GEMINI_MODELS)]) {
+    try {
+      return await askGeminiModel(model, apiKey, system, messages);
+    } catch (error) {
+      lastError = error;
+      const msg = error instanceof Error ? error.message : "";
+      // Only fall through to another model on temporary/unavailable errors.
+      if (!/Gemini (429|500|503|404)/.test(msg)) throw error;
+      console.warn(msg.slice(0, 200));
+    }
+  }
+  throw lastError;
+}
+
+async function askGeminiModel(
+  model: string,
+  apiKey: string,
+  system: string,
+  messages: ChatTurn[],
+): Promise<string> {
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: messages.map((m) => ({
+          role: m.role === "assistant" ? "model" : "user",
+          parts: [{ text: m.content }],
+        })),
+        generationConfig: { maxOutputTokens: 600, temperature: 0.4 },
+      }),
+    },
+  );
+  if (!res.ok) throw new Error(`Gemini ${res.status}: ${await res.text()}`);
+  const json = (await res.json()) as {
+    candidates?: { content?: { parts?: { text?: string }[] } }[];
+  };
+  return (json.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
+}
+
+/** Anthropic Claude (paid API). */
+async function askAnthropic(apiKey: string, system: string, messages: ChatTurn[]): Promise<string> {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+    },
+    body: JSON.stringify({ model: ANTHROPIC_MODEL, max_tokens: 500, system, messages }),
+  });
+  if (!res.ok) throw new Error(`Anthropic ${res.status}: ${await res.text()}`);
+  const json = (await res.json()) as { content?: { type: string; text?: string }[] };
+  return (json.content ?? [])
+    .filter((c) => c.type === "text")
+    .map((c) => c.text ?? "")
+    .join("")
+    .trim();
+}
+
+export function hasLLM(): boolean {
+  return Boolean(process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY);
+}
+
+/** Ask the configured LLM. Throws if no key is configured or all models fail. */
+export async function askLLM(system: string, messages: ChatTurn[]): Promise<string> {
+  const geminiKey = process.env.GEMINI_API_KEY;
+  if (geminiKey) return askGemini(geminiKey, system, messages);
+  const anthropicKey = process.env.ANTHROPIC_API_KEY;
+  if (anthropicKey) return askAnthropic(anthropicKey, system, messages);
+  throw new Error("No LLM API key configured");
+}
+
+/** Extract the first JSON object from a model reply (handles ```json fences). */
+export function extractJson(text: string): unknown {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("No JSON in model reply");
+  return JSON.parse(text.slice(start, end + 1));
+}

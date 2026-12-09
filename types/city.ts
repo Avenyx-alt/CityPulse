@@ -114,3 +114,17 @@ export interface DistrictSmogForecast {
   peak: SmogHour;
   hours: SmogHour[];
 }
+
+export interface AiBriefDistrict {
+  districtId: string;
+  districtName: string;
+  summary: string;
+  bestVentilation: string;
+  advice: string;
+}
+
+export interface AiBrief {
+  generatedAt: number;
+  headline: string;
+  districts: AiBriefDistrict[];
+}

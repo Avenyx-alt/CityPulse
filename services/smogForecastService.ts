@@ -164,3 +164,14 @@ export function summarizeSmogForecast(forecast: DistrictSmogForecast[]): string 
     })
     .join("\n");
 }
+
+/** Compact hourly profile per district for the AI: "21:00 76, 22:00 74, ..." */
+export function hourlyProfiles(forecast: DistrictSmogForecast[]): string {
+  return forecast
+    .map(
+      (d) =>
+        `${d.districtId} (${d.districtName}): ` +
+        d.hours.map((h) => `${String(h.localHour).padStart(2, "0")}:00 ${h.score}`).join(", "),
+    )
+    .join("\n");
+}
