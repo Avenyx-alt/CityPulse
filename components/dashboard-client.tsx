@@ -147,7 +147,7 @@ export function DashboardClient({
       </motion.div>
 
       <motion.div
-        className="absolute bottom-3 left-3 z-10 max-h-[38vh] w-[min(100%-7rem,28rem)] space-y-3 overflow-y-auto pr-1 sm:bottom-4 sm:left-4 sm:max-h-[42vh]"
+        className="absolute bottom-3 left-3 z-10 max-h-[38vh] w-[min(100%-7rem,28rem)] space-y-3 overflow-y-auto pr-1 sm:bottom-4 sm:left-4 sm:max-h-[calc(100vh-10rem)]"
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.08, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
