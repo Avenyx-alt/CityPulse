@@ -73,9 +73,9 @@ h2{font-size:64px;font-weight:800;line-height:1.08;letter-spacing:-.015em;margin
 .chip{display:inline-flex;align-items:center;gap:14px;padding:12px 24px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:22px;color:#dfe3ff;white-space:nowrap}
 .chip .dot{width:12px;height:12px;border-radius:50%;background:var(--rd);box-shadow:0 0 14px var(--rd);animation:blink 1.6s infinite}
 @keyframes blink{50%{opacity:.3}}
-.s1-title{font-size:168px;line-height:.92;font-weight:800;letter-spacing:-.04em;margin:36px 0 26px}
-.s1-sub{font-size:34px;color:#d5dbf5;max-width:820px;line-height:1.3}
-.s1-meta{display:flex;gap:60px;margin-top:50px}
+.s1-title{font-size:168px;line-height:.92;font-weight:800;letter-spacing:-.04em;margin:30px 0 22px}
+.s1-sub{font-size:31px;color:#d5dbf5;max-width:820px;line-height:1.3}
+.s1-meta{display:flex;gap:60px;margin-top:36px}
 .s1-meta small{display:block;font-size:18px;color:var(--mut);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
 .s1-meta b{font-size:28px}
 .cityart{position:relative;width:860px;height:760px;border-radius:40px;overflow:hidden;border:1px solid var(--line);box-shadow:0 40px 100px rgba(0,0,0,.5)}
@@ -208,6 +208,65 @@ h2{font-size:64px;font-weight:800;line-height:1.08;letter-spacing:-.015em;margin
 .fin .links{position:relative;margin-top:36px;display:flex;gap:22px}
 .fin .who2{position:relative;margin-top:30px;font-size:22px;color:var(--mut);letter-spacing:.08em}
 
+/* layers chips + ecg (cover) */
+.lchips{display:flex;gap:14px;flex-wrap:wrap;margin-top:34px}
+.lchip{display:inline-flex;align-items:center;gap:10px;padding:12px 20px;border-radius:999px;font-size:22px;font-weight:700;background:rgba(255,255,255,.06);border:1px solid color-mix(in srgb,var(--c) 60%,transparent);box-shadow:0 0 22px -8px var(--c)}
+.lchip i{font-style:normal}
+.ecg{position:absolute;left:0;right:0;top:800px;height:150px;pointer-events:none;opacity:.9}
+.ecg path{fill:none;stroke:url(#ecgg);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2600;stroke-dashoffset:2600;filter:drop-shadow(0 0 10px #22d3ee)}
+.slide.active .ecg path{animation:ecgd 3.2s .4s var(--ease) forwards,ecgp 2.4s 3.6s ease-in-out infinite}
+@keyframes ecgd{to{stroke-dashoffset:0}}
+@keyframes ecgp{50%{opacity:.45}}
+.pill{display:inline-block;padding:6px 14px;border-radius:999px;font-size:17px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.pill.live{background:rgba(52,211,153,.16);color:#34d399;border:1px solid rgba(52,211,153,.5)}
+.pill.demo{background:rgba(251,191,36,.14);color:#fbbf24;border:1px solid rgba(251,191,36,.5)}
+.pill.live::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#34d399;margin-right:8px;box-shadow:0 0 10px #34d399;animation:blink 1.4s infinite}
+
+/* orbit (5 layers) */
+.orbwrap{display:grid;grid-template-columns:820px 1fr;gap:60px;margin-top:40px;align-items:center}
+.orbit{position:relative;width:800px;height:640px}
+.orbit .ring2{position:absolute;left:50%;top:50%;border-radius:50%;border:2px dashed rgba(255,255,255,.12);transform:translate(-50%,-50%)}
+.orbit .center{position:absolute;left:50%;top:50%;width:230px;height:230px;transform:translate(-50%,-50%);border-radius:50%;display:grid;place-items:center;text-align:center;
+  background:radial-gradient(circle at 40% 35%,rgba(255,255,255,.22),rgba(139,92,246,.35) 45%,rgba(14,116,144,.25));border:2px solid rgba(196,181,253,.6);box-shadow:0 0 80px rgba(139,92,246,.5)}
+.orbit .center b{font-size:34px;display:block}.orbit .center small{font-size:18px;color:#d5dbf5}
+.orbit .center::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:3px solid rgba(196,181,253,.5);animation:ping 2.4s ease-out infinite}
+@keyframes ping{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.45);opacity:0}}
+.lnode{position:absolute;width:156px;height:156px;margin:-78px 0 0 -78px;border-radius:50%;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 45%,transparent),rgba(10,16,50,.9) 70%);border:2px solid var(--c);box-shadow:0 0 40px -8px var(--c);transition:transform .35s var(--ease),box-shadow .35s}
+.lnode i{font-style:normal;font-size:56px}.lnode span{font-size:20px;font-weight:800}
+.lnode:hover{transform:scale(1.08)}
+.lnode.sel{transform:scale(1.16);box-shadow:0 0 80px 0 var(--c)}
+.orbit svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.orbit svg.links line{stroke:rgba(255,255,255,.14);stroke-width:2;stroke-dasharray:6 8;animation:flow 1.2s linear infinite}
+.orbit svg.links line.sel{stroke:var(--c);stroke-width:4;filter:drop-shadow(0 0 8px var(--c))}
+.ldetail{padding:44px 50px;min-height:560px;transition:box-shadow .4s}
+.ldetail .big{font-size:110px;line-height:1}
+.ldetail h3{font-size:54px;font-weight:800;margin:14px 0 6px}
+.ldetail .what{font-size:28px;color:#e5e9fb;line-height:1.35;margin-top:18px}
+.ldetail .fact{margin-top:26px;padding:20px 24px;border-radius:20px;background:rgba(0,0,0,.25);border-left:5px solid var(--c);font-size:25px;line-height:1.35;color:#dfe3ff}
+.ldetail .src2{margin-top:18px;font-size:19px;color:var(--mut)}
+.ldetail.swap{animation:swap .5s var(--ease)}
+@keyframes swap{from{opacity:.2;transform:translateX(30px)}to{opacity:1;transform:none}}
+
+/* fusion */
+.fusion{display:grid;grid-template-columns:440px 300px 1fr;gap:44px;align-items:center;margin-top:60px}
+.ins{display:flex;flex-direction:column;gap:18px}
+.inp{display:flex;align-items:center;gap:16px;padding:22px 24px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:23px;transition:.4s}
+.inp i{font-style:normal;font-size:34px}
+.inp b{margin-left:auto;font-size:26px;color:var(--c);font-variant-numeric:tabular-nums}
+.inp.hot{border-color:var(--c);box-shadow:0 0 30px -6px var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.brain{position:relative;width:280px;height:280px;border-radius:50%;display:grid;place-items:center;font-size:110px;background:radial-gradient(circle,rgba(139,92,246,.55),rgba(34,211,238,.15) 70%);box-shadow:0 0 90px rgba(139,92,246,.6)}
+.brain::before,.brain::after{content:"";position:absolute;inset:-20px;border-radius:50%;border:2px solid rgba(196,181,253,.45);animation:ping 2s ease-out infinite}
+.brain::after{animation-delay:1s}
+.brain small{position:absolute;bottom:-50px;font-size:22px;font-weight:800;color:var(--vi2);letter-spacing:.12em}
+.out{padding:40px 44px;min-height:520px}
+.out .ot{display:flex;align-items:center;gap:14px;font-size:20px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--vi2)}
+.out h3{font-size:42px;margin:16px 0 14px;line-height:1.15}
+.out p{font-size:29px;line-height:1.42;color:#e5e9fb;min-height:190px}
+.scen{display:flex;gap:16px;margin-top:44px}
+.scen button{font-size:22px;font-weight:800;padding:14px 24px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;cursor:pointer;transition:.25s}
+.scen button.on{background:linear-gradient(135deg,rgba(249,115,22,.5),rgba(139,92,246,.5));border-color:transparent;box-shadow:0 10px 30px rgba(139,92,246,.35)}
+
 /* menu */
 .menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px}
 .menu-grid button{text-align:left;padding:18px 22px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;font-size:22px;font-weight:700;cursor:pointer;display:flex;gap:14px;align-items:center}
@@ -222,15 +281,17 @@ h2{font-size:64px;font-weight:800;line-height:1.08;letter-spacing:-.015em;margin
   <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
   <div class="gridbg"></div>
   <canvas id="bgc" width="1920" height="1080"></canvas>
-  <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="arrg" x1="0" x2="1"><stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs></svg>
+  <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="ecgg" x1="0" x2="1"><stop offset="0" stop-color="#fb923c" stop-opacity="0"/><stop offset=".25" stop-color="#fb7185"/><stop offset=".7" stop-color="#22d3ee"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient><linearGradient id="arrg" x1="0" x2="1"><stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs></svg>
 
 <!-- 1 -->
 <section class="slide" data-title="CityPulse">
+  <svg class="ecg" viewBox="0 0 1920 180" preserveAspectRatio="none"><path d="M0 120 H300 L330 120 L350 95 L370 120 H430 L455 20 L480 170 L505 120 H600 L630 100 L660 120 H900 L925 120 L945 95 L965 120 H1020 L1045 10 L1070 175 L1095 120 H1200 L1230 100 L1260 120 H1500 L1520 95 L1540 120 H1600 L1625 30 L1650 165 L1675 120 H1920"/></svg>
   <div class="s1">
     <div>
       <div class="chip in"><span class="dot"></span>ZERTTE CHAMPIONSHIP 2026 · Хакатон «Искусственный интеллект»</div>
       <h1 class="s1-title in" style="--d:.15s">City<span class="grad">Pulse</span></h1>
-      <p class="s1-sub in" style="--d:.3s">ИИ-прогноз смога для каждого района Алматы и понятный совет: где, когда и почему трудно дышать</p>
+      <p class="s1-sub in" style="--d:.3s">Цифровой пульс Алматы: <b>воздух, погода, пробки, камеры и сейсмика</b> на одной карте — и ИИ, который связывает сигналы и объясняет, что происходит в городе</p>
+      <div class="lchips in" style="--d:.42s"><span class="lchip" style="--c:#f87171"><i>🌫</i>Воздух</span><span class="lchip" style="--c:#22d3ee"><i>🌡</i>Погода</span><span class="lchip" style="--c:#fb923c"><i>🚗</i>Пробки</span><span class="lchip" style="--c:#c4b5fd"><i>📹</i>Камеры</span><span class="lchip" style="--c:#34d399"><i>🌍</i>Сейсмика</span></div>
       <div class="s1-meta in" style="--d:.5s">
         <div><small>Автор</small><b>Асатурова Ева</b></div>
         <div><small>Школа / класс</small><b>Школа-гимназия № 8, 11 класс</b></div>
@@ -241,9 +302,22 @@ h2{font-size:64px;font-weight:800;line-height:1.08;letter-spacing:-.015em;margin
   </div>
 </section>
 
+
+<!-- layers -->
+<section class="slide" data-title="5 слоёв города">
+  <div class="kicker in">Не просто смог</div>
+  <h2 class="in" style="--d:.1s">Один город — <span class="grad">пять живых сигналов</span></h2>
+  <div class="orbwrap">
+    <div class="orbit in" style="--d:.2s" id="orbit"><svg class="links" id="olinks" viewBox="0 0 800 640"></svg>
+      <div class="ring2" style="width:500px;height:500px"></div><div class="ring2" style="width:320px;height:320px"></div>
+      <div class="center"><div><b>Алматы</b><small>2 млн+ жителей</small></div></div>
+    </div>
+    <div class="glass ldetail in" style="--d:.35s" id="ldetail"></div>
+  </div>
+</section>
 <!-- 2 -->
 <section class="slide" data-title="Проблема">
-  <div class="kicker in">Проблема</div>
+  <div class="kicker in">Сигнал №1 · самый острый — воздух</div>
   <h2 class="in" style="--d:.1s">Зимой Алматы дышит <span class="grad">в 6 раз грязнее нормы</span></h2>
   <div class="s2">
     <div class="stat">
@@ -293,7 +367,7 @@ h2{font-size:64px;font-weight:800;line-height:1.08;letter-spacing:-.015em;margin
   <div class="kicker in">Как это работает</div>
   <h2 class="in" style="--d:.1s">ИИ превращает 200 чисел в <span class="grad">один понятный совет</span></h2>
   <div class="flow">
-    <div class="step frag"><div class="node" style="--c:#60a5fa"><div class="ni">🛰️</div><h3>Данные</h3><p>Open-Meteo: PM2.5, ветер, слой перемешивания, осадки — по часам</p></div></div>
+    <div class="step frag"><div class="node" style="--c:#60a5fa"><div class="ni">🛰️</div><h3>5 слоёв данных</h3><p>воздух и погода — Open-Meteo в реальном времени; пробки, камеры, сейсмика — демо-поток</p></div></div>
     <div class="step frag"><svg class="arrow" viewBox="0 0 70 40"><path d="M4 20 H58 M48 9 L62 20 L48 31"/></svg><div class="node" style="--c:#fb923c"><div class="ni">📈</div><h3>Модель риска</h3><p>индекс 0–100 для 8 районов и 24 часов, калибровка по замерам</p></div></div>
     <div class="step frag"><svg class="arrow" viewBox="0 0 70 40"><path d="M4 20 H58 M48 9 L62 20 L48 31"/></svg><div class="node ai" style="--c:#c4b5fd"><div class="ni">✨</div><h3>ИИ · Gemini</h3><p>анализирует факторы, выбирает окно проветривания, пишет советы</p></div></div>
     <div class="step frag"><svg class="arrow" viewBox="0 0 70 40"><path d="M4 20 H58 M48 9 L62 20 L48 31"/></svg><div class="node" style="--c:#34d399"><div class="ni">🛡️</div><h3>Проверка</h3><p>строгий JSON по схеме — выдуманное не попадает на экран</p></div></div>
@@ -328,6 +402,18 @@ h2{font-size:64px;font-weight:800;line-height:1.08;letter-spacing:-.015em;margin
   </div>
 </section>
 
+
+<!-- fusion -->
+<section class="slide" data-title="ИИ связывает слои">
+  <div class="kicker in">Главная фишка</div>
+  <h2 class="in" style="--d:.1s">ИИ видит то, что <span class="grad">не видно по отдельности</span></h2>
+  <div class="fusion">
+    <div class="ins in" style="--d:.2s" id="fins"></div>
+    <div class="in" style="--d:.3s;display:grid;place-items:center"><div class="brain">🧠<small>ИИ · GEMINI</small></div></div>
+    <div class="glass out in" style="--d:.4s"><div class="ot">✨ Вывод CityPulse <span class="pill" id="fpill"></span></div><h3 id="fh"></h3><p id="fp"></p></div>
+  </div>
+  <div class="scen in" style="--d:.5s" id="fscen"></div>
+</section>
 <!-- 7 -->
 <section class="slide" data-title="ИИ-ассистент">
   <div class="kicker in">ИИ-ассистент · живой прототип</div>
@@ -352,7 +438,7 @@ h2{font-size:64px;font-weight:800;line-height:1.08;letter-spacing:-.015em;margin
   <div class="trust">
     <div class="flip tcard in" style="--d:.2s;--c:#22d3ee"><div class="flip-in"><div class="face front"><div class="e">📊</div><b>Только реальные данные</b></div><div class="face back">ИИ получает только цифры Open-Meteo. Нет данных — так и говорит. Ответ проверяется схемой.</div></div></div>
     <div class="flip tcard in" style="--d:.3s;--c:#fbbf24"><div class="flip-in"><div class="face front"><div class="e">🩺</div><b>Без диагнозов</b></div><div class="face back">Только общие советы для детей, пожилых и людей с астмой. Пометка «создано ИИ, не медицинская рекомендация».</div></div></div>
-    <div class="flip tcard in" style="--d:.4s;--c:#f472b6"><div class="flip-in"><div class="face front"><div class="e">🏷️</div><b>Честно о демо</b></div><div class="face back">Пробки и камеры — симуляция, они помечены «ДЕМО». Ограничения описаны в README.</div></div></div>
+    <div class="flip tcard in" style="--d:.4s;--c:#f472b6"><div class="flip-in"><div class="face front"><div class="e">🏷️</div><b>Честно о демо</b></div><div class="face back">Пробки, камеры и сейсмика пока — демо-поток с пометкой «ДЕМО». Подключение реальных API — в плане. Всё описано в README.</div></div></div>
     <div class="flip tcard in" style="--d:.5s;--c:#34d399"><div class="flip-in"><div class="face front"><div class="e">🔒</div><b>Безопасность</b></div><div class="face back">Ключи только на сервере, лимит запросов, персональные данные не собираются.</div></div></div>
   </div>
   <div class="own frag">
@@ -367,7 +453,7 @@ h2{font-size:64px;font-weight:800;line-height:1.08;letter-spacing:-.015em;margin
     <canvas id="finc" width="1920" height="1080"></canvas>
     <div class="orb in"><div class="ring"></div><div class="core"></div><div class="ph" id="bph">вдох</div></div>
     <div class="ft in grad" style="--d:.2s">Дышать осознанно</div>
-    <div class="fs in" style="--d:.4s">Спасибо! А теперь — живое демо.</div>
+    <div class="fs in" style="--d:.4s">CityPulse — чувствовать пульс города. Спасибо! А теперь — живое демо.</div>
     <div class="links in" style="--d:.6s"><a class="btn primary" href="https://city-pulse-murex.vercel.app" target="_blank" rel="noopener">city-pulse-murex.vercel.app</a><span class="btn">github.com/Avenyx-alt/zertte2026-ai-Avenyx</span></div>
     <div class="who2 in" style="--d:.8s">Асатурова Ева · CityPulse</div>
   </div>
@@ -381,7 +467,7 @@ h2{font-size:64px;font-weight:800;line-height:1.08;letter-spacing:-.015em;margin
   </div></div>
 
   <div id="bar">
-    <div id="brand"><b>CityPulse</b> · ИИ-прогноз смога для Алматы</div>
+    <div id="brand"><b>CityPulse</b> · цифровой пульс Алматы</div>
     <div class="grp">
       <button class="cbtn" data-act="menu" title="Содержание">☰</button>
       <button class="cbtn" data-act="sound" id="sndBtn" title="Звук">🔊</button>
@@ -415,6 +501,43 @@ $$('#hours .hcol').forEach(c=>{c.addEventListener('mouseenter',()=>{const t=$('#
   t.style.left=(c.offsetLeft+c.offsetWidth/2)+'px';t.style.top=(c.offsetTop+c.offsetHeight-s/100*400-40)+'px';t.style.opacity=1;sfx.tick()});
   c.addEventListener('mouseleave',()=>{$('#tip').style.opacity=0})});
 
+/* ---------- layers orbit ---------- */
+const LAY=[
+ {k:'air',e:'🌫',n:'Воздух',c:'#f87171',live:1,what:'PM2.5 и AQI по 8 районам, индекс риска смога 0–100 и прогноз на 24 часа вперёд.',fact:'Зимой PM2.5 в Алматы в 6 раз выше нормы ВОЗ, а север города грязнее юга вдвое.',src:'Open-Meteo Air Quality · калибровка по Almaty Air Initiative'},
+ {k:'wx',e:'🌡',n:'Погода',c:'#22d3ee',live:1,what:'Температура, ветер, влажность, осадки и высота слоя перемешивания — то, от чего зависит, «заперт» ли воздух.',fact:'Штиль и низкий слой перемешивания (до 30 м) — главная причина смоговых вечеров.',src:'Open-Meteo Forecast · обновление каждые 30 минут'},
+ {k:'traffic',e:'🚗',n:'Пробки',c:'#fb923c',live:0,what:'Загруженность магистралей и районов, маршруты с цветовой шкалой на карте.',fact:'Транспорт — один из главных источников выбросов: пробка в штиль усиливает смог.',src:'Демо-поток · план: городские и открытые API трафика'},
+ {k:'cam',e:'📹',n:'Камеры',c:'#c4b5fd',live:0,what:'Точки камер и датчиков на карте: превью и видеопоток с ключевых перекрёстков.',fact:'Не только цифры, но и картинка: видно, что реально происходит на перекрёстке.',src:'Демо-видео · план: открытые городские камеры'},
+ {k:'seis',e:'🌍',n:'Сейсмика',c:'#34d399',live:0,what:'Толчки, магнитуда и расстояние до эпицентра, оповещения в ленте событий.',fact:'Алматы — одна из самых сейсмоопасных зон Казахстана: город пережил разрушительные землетрясения 1887 и 1911 годов.',src:'Демо-поток · план: открытые сейсмические каталоги'}];
+(function(){const o=$('#orbit'),svg=$('#olinks'),cx=400,cy=320,R=250;let sel=0,auto=null;
+  LAY.forEach((l,i)=>{const a=-Math.PI/2+i*2*Math.PI/5,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a);l.x=x;l.y=y;
+    svg.insertAdjacentHTML('beforeend',`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" style="--c:${l.c}" data-i="${i}"/>`);
+    o.insertAdjacentHTML('beforeend',`<div class="lnode" data-li="${i}" style="left:${x}px;top:${y}px;--c:${l.c}"><i>${l.e}</i><span>${l.n}</span></div>`)});
+  function show(i,user){sel=i;const l=LAY[i],d=$('#ldetail');
+    $$('.lnode',o).forEach((n,j)=>n.classList.toggle('sel',j===i));$$('line',svg).forEach((n,j)=>n.classList.toggle('sel',j===i));
+    d.style.setProperty('--c',l.c);d.style.boxShadow=`0 24px 70px rgba(0,0,0,.35),0 0 60px -20px ${l.c}`;
+    d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start"><div class="big">${l.e}</div><span class="pill ${l.live?'live':'demo'}">${l.live?'реальные данные':'демо-прототип'}</span></div><h3 style="color:${l.c}">${l.n}</h3><div class="what">${l.what}</div><div class="fact">${l.fact}</div><div class="src2">${l.src}</div>`;
+    d.classList.remove('swap');void d.offsetWidth;d.classList.add('swap');if(user){sfx.pop();clearInterval(auto);auto=null}}
+  o.addEventListener('click',e=>{const n=e.target.closest('.lnode');if(n)show(+n.dataset.li,true)});
+  window.__layers={start(){show(0);clearInterval(auto);auto=setInterval(()=>show((sel+1)%5),3200)},stop(){clearInterval(auto);auto=null}};show(0)})();
+
+/* ---------- fusion scenarios (demo) ---------- */
+const SC=[
+ {b:'❄️ Зимний вечер',v:{air:'86',wx:'0,7 м/с',traffic:'9 баллов',cam:'плотный',seis:'спокойно'},hot:['air','wx','traffic'],live:1,
+  h:'Турксиб: риск смога 86 из 100',p:'Штиль 0,7 м/с и слой перемешивания 30 м «запирают» выбросы вечернего часа пик. Прогулку лучше перенести, проветривать — около 04:00–05:00.'},
+ {b:'☀️ Ветреный день',v:{air:'24',wx:'4,5 м/с',traffic:'5 баллов',cam:'норма',seis:'спокойно'},hot:['wx'],live:0,
+  h:'Отличное время для прогулки',p:'Ветер разгоняет частицы, риск смога низкий во всех районах. Хороший момент проветрить квартиру и выйти на улицу с детьми.'},
+ {b:'🌍 Подземный толчок',v:{air:'41',wx:'2,1 м/с',traffic:'7 баллов',cam:'затор',seis:'M 4,2'},hot:['seis','traffic','cam'],live:0,
+  h:'Толчок M 4,2 — сохраняйте спокойствие',p:'Эпицентр в 60 км, разрушений не ожидается. На проспекте Аль-Фараби камеры фиксируют затор — выбирайте объезд. Проверьте, что знаете план эвакуации.'}];
+(function(){const ins=$('#fins'),sc=$('#fscen');
+  ins.innerHTML=LAY.map(l=>`<div class="inp" data-k="${l.k}" style="--c:${l.c}"><i>${l.e}</i>${l.n}<b></b></div>`).join('');
+  sc.innerHTML=SC.map((s,i)=>`<button data-sc="${i}">${s.b}</button>`).join('')+'<span class="hint" style="align-self:center;margin-left:10px">сценарии 2–3 — демонстрация</span>';
+  let tm=0;function run(i){const s=SC[i];$$('#fscen button').forEach((b,j)=>b.classList.toggle('on',j===i));
+    $$('.inp',ins).forEach(el=>{el.querySelector('b').textContent=s.v[el.dataset.k];el.classList.toggle('hot',s.hot.includes(el.dataset.k))});
+    $('#fpill').className='pill '+(s.live?'live':'demo');$('#fpill').textContent=s.live?'смог — реальный прогноз':'демо';
+    $('#fh').textContent=s.h;const p=$('#fp');clearTimeout(tm);let k=0;const t=()=>{p.textContent=s.p.slice(0,k);k+=3;if(k<=s.p.length+2)tm=setTimeout(t,16)};t()}
+  sc.addEventListener('click',e=>{const b=e.target.closest('[data-sc]');if(b){run(+b.dataset.sc);sfx.open()}});
+  window.__fusion={run};run(0)})();
+
 /* ---------- sound ---------- */
 let actx=null,soundOn=true;
 function tone(f,d,dl=0,type='sine',v=.05){if(!soundOn)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime+dl,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
@@ -436,15 +559,14 @@ const slideFrags=s=>$$('.frag',s).filter(f=>!f.closest('.overlay'));
 function reveal(f){if(f.classList.contains('on'))return;f.classList.add('on');$$('[data-count]',f).forEach(run);sfx.pop()}
 function hide(f){f.classList.remove('on')}
 function next(){const o=openOv();if(o){closeOverlay(o);return}
-  if(cur===6&&!CHAT.done){chatStep();return}
+  if(slides[cur].dataset.title==='ИИ-ассистент'&&!CHAT.done){chatStep();return}
   const f=slideFrags(slides[cur]).find(x=>!x.classList.contains('on'));if(f){reveal(f);return}go(cur+1)}
 function prev(){const o=openOv();if(o){closeOverlay(o);return}const on=slideFrags(slides[cur]).filter(x=>x.classList.contains('on'));if(on.length){hide(on[on.length-1]);return}go(cur-1)}
 function go(n){if(n<0||n>=slides.length)return;$$('.overlay.open').forEach(closeOverlay);
   slides.forEach((s,i)=>{s.classList.toggle('active',i===n);s.classList.toggle('past',i<n)});cur=n;
   $('#count').innerHTML=`<b>${String(n+1).padStart(2,'0')}</b> / ${String(slides.length).padStart(2,'0')}`;$('#prog').style.width=((n+1)/slides.length*100)+'%';
   setTimeout(()=>countUp(slides[n]),250);
-  if(n===1)jar.reset();
-  if(n===6)chatReset();
+  const T=slides[n].dataset.title;if(T==='5 слоёв города')__layers.start();else __layers.stop();if(T==='ИИ связывает слои')__fusion.run(0);if(T==='Проблема')jar.reset();if(T==='ИИ-ассистент')chatReset();
   if(n===slides.length-1){startFinale();sfx.chime()}else stopFinale();
   sfx.whoosh();
   try{history.replaceState(null,'','#'+(n+1))}catch(e){}}
